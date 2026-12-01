@@ -22,8 +22,8 @@ MARKETİM — WINDOWS MASAÜSTÜ PROGRAMI
    - NOT: Şifreler okunabilir halde saklanır (müdür görebilsin diye). Drive klasörünü yetkisiz kişilerle PAYLAŞMAYIN.
 
 4) GÜN SONU
-   - Ana ekrandaki yeşil "GÜN SONU AL" düğmesi: bozuk/banknot sayımı, ödemeler, Yapı Kredi ve Kuveyt POS toplamlarını girersiniz;
-     Toplanan Para ve Net Karımız hesaplanır, aylık tabloya işlenir.
+   - Ana ekrandaki sarı "GÜN SONU AL" düğmesi: GELİR (Yapı Kredi, Kuveyt Türk, 1-5-10-20 TL ve 50-100-200 TL nakit grupları) girilir;
+     GİDER, "Gider ekle" ile girilenlerden otomatik gelir (toptancı, kira, elektrik, internet, personel maaşı, benzin, poşet...). Net = Gelir - Gider.
 
 5) CİHAZLAR
    - Barkod okuyucu (Perkon Tiger Q22): klavye gibi çalışır, Kasa ekranında okutmanız yeterli.
@@ -32,3 +32,10 @@ MARKETİM — WINDOWS MASAÜSTÜ PROGRAMI
 
 SINIRLAR: İki kasada aynı ürün aynı dakikada satılırsa stok sayısı kayabilir (ay sonu stok sayımı önerilir).
 Program kapalıyken diğer bilgisayarlardaki değişiklikler, açılınca otomatik birleştirilir.
+
+EKRAN
+   - Kasa: "KAYDET" fişi kaydeder ve bugünkü ciroya ekler. "Son 5 kayıt" listesinde satıra ÇİFT TIKLAYINCA fiş detayı açılır
+     (ürün, adet, fiyat, tutar). Müdür fişte adet/fiyat değiştirebilir veya fişi silebilir.
+   - Ürün, gider ve fiş satırlarına çift tıklayınca değiştirilir. Sepette satıra çift tıklayınca o satışın birim fiyatı değişir.
+   - Kartların sağ üstündeki ⠿ ile sürükleyip yerini değiştirebilir, ▾ ile küçültebilir, sağ-alt köşeden boyutlandırabilirsiniz.
+     Üstteki A− / A+ tüm ekranı küçültür/büyütür, "↺ Düzen" yerleşimi sıfırlar.
