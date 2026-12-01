@@ -146,3 +146,4 @@ GÜN SONU: NAKİT ÖDENENLER GELİRE EKLENİR
    - Gün sonu ekranında "Bu tutarı gelire de ekle" kutusu: işaretliyse nakit ödenenler gelire eklenir (sayımı ödemeleri yaptıktan sonra yapıyorsanız), kapalıysa yalnız gider sayılır.
 
 SEPETTE GERİ AL: Sepet kartındaki "↶ GERİ AL" düğmesi (veya Ctrl+Z) son işlemi geri alır: yanlışlıkla silinen ürün, temizlenen sepet, değişen adet/fiyat, eklenen ürün. Kaydet/Fişi Beklet yapılınca geri alma listesi sıfırlanır.
+   - Gün sonu ekranının en üstünde sarı şerit: "GÜN İÇİNDE NAKİT ÖDENENLER (TOPLAM)" + toptancıya nakit / diğer nakit giderler / kart+EFT ödenen.

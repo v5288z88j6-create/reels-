@@ -767,6 +767,11 @@ function closingUI(det){
     <div style="flex:0"><button class="s" onclick="gdShift(1)">Sonraki ›</button></div>
     <div style="flex:0"><button class="b" onclick="print()">Yazdır</button></div></div></div>
   <h2 style="margin:4px 0 12px;color:var(--pri)">🌙 Gün Sonu — ${new Date(gsDate+'T12:00').toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long'})}</h2>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;background:var(--pri);color:#000;border-radius:12px;padding:12px 16px;margin-bottom:12px">
+   <div style="flex:2;min-width:240px"><div style="font-size:13px;font-weight:700">💵 GÜN İÇİNDE NAKİT ÖDENENLER (TOPLAM)</div><div style="font-size:34px;font-weight:900;line-height:1.1">${TL(nakitGider(gsDate))}</div></div>
+   <div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:700">Toptancıya nakit</div><div style="font-size:22px;font-weight:800">${TL(nakitTop(gsDate))}</div></div>
+   <div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:700">Diğer nakit giderler</div><div style="font-size:22px;font-weight:800">${TL(nakitGider(gsDate)-nakitTop(gsDate))}</div></div>
+   <div style="flex:1;min-width:150px"><div style="font-size:12px;font-weight:700">Kart + EFT ödenen</div><div style="font-size:22px;font-weight:800">${TL(giderSum(gsDate)-nakitGider(gsDate))}</div></div></div>
   <div class="grid g2e">
    <div class="card"><h3 style="margin-top:0">💰 GELİR</h3>
     <div class="row">${inp('yk','YAPI KREDİ (POS) ₺',c.yk)}${inp('kv','KUVEYT TÜRK (POS) ₺',c.kv)}</div>
