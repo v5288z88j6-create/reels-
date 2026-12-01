@@ -45,3 +45,7 @@ KASA EKRANI (KODPOS düzeni)
    - "✏ ÜRÜNLERİ DÜZENLE" açıkken kutuya basınca fotoğraf ve fiyat değiştirilir (kutuya sağ tık da aynısını yapar). Tekrar basınca mod kapanır.
    - Ciro kartları "Ciroyu gizle" ile müşteriden saklanır, "Ciroyu göster" ile tekrar görünür.
    - Üstteki rakam tuşları barkod/arama kutusuna yazar (dokunmatik için).
+
+HAZIR ÜRÜN LİSTESİ
+   - "ornek/kodpos-urunleri.csv": KODPOS fotoğraflarından okunan 37 ürün (HIZLI SATIŞ 20, PEYNİR 10, TAVUK 7), adları ve satış fiyatlarıyla.
+     Cihaz / Yedek > "Ürünleri içe aktar (CSV)" ile yükleyin. Alış fiyatı ve stok 0 gelir; KDV ve bölümler tahminidir, Ürünler veya Fiyat Listesi'nden düzeltin.

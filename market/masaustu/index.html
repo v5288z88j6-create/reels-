@@ -394,7 +394,7 @@ async function quick(id){const p=find(id);if(!p)return;let q=1;
   showInfo(p);addCart(id,q)}
 function addCart(id,q){const p=find(id);if(!p)return;
   const c=cart.find(c=>c.id===id);const n=(c?c.adet:0)+q;
-  if(!iade&&n>p.stok&&!confirm(`"${p.ad}" için stok yetersiz (stok: ${p.stok}). Yine de ekle?`))return;
+  if(!iade&&n>p.stok)toast(`⚠ ${p.ad}: stok yetersiz (stok: ${p.stok}) — yine de eklendi`);
   if(c)c.adet=+n.toFixed(3);else cart.push({key:++cn,id,ad:p.ad,fiyat:p.fiyat,alis:p.alis||0,kat:p.kat||'DİĞER',kdv:p.kdv??10,birim:p.birim||'ADET',adet:q});
   const qe=$('#q');if(qe){qe.value='';$('#res').hidden=true;qe.focus()}drawCart()}
 function barkodsuz(){const t=num($('#bt').value);if(!(t>0))return alert('Tutar girin.');
@@ -669,7 +669,7 @@ function parseCSV(t){t=t.replace(/^﻿/,'');const l0=t.split('\n')[0];const d=(l
 const norm=s=>String(s).toLowerCase().replace(/ı/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').replace(/[^a-z0-9]/g,'');
 function importCSV(f){if(!f)return;const r=new FileReader();r.onload=()=>{
   const rows=parseCSV(r.result);if(rows.length<2)return alert('Dosyada ürün satırı yok.');
-  const K={ad:['ad','urun','urunadi','aciklama','stokadi','adi'],barkod:['barkod','kod','kodu','stokkodu'],kat:['kategori','bolum','grup'],birim:['birim'],kdv:['kdv','kdvorani'],alis:['alis','gelis','alisfiyati','gelisfiyati','maliyet'],fiyat:['satis','fiyat','satisfiyati','fiyat1'],stok:['stok','miktar','bakiye'],kritik:['kritik','kritikstok'],hizli:['hizli']};
+  const K={ad:['ad','urun','urunadi','aciklama','stokadi','adi'],barkod:['barkod','kod','kodu','stokkodu'],kat:['kategori','bolum','grup'],birim:['birim'],kdv:['kdv','kdvorani'],alis:['alis','gelis','alisfiyati','gelisfiyati','maliyet'],fiyat:['satis','fiyat','satisfiyati','fiyat1'],stok:['stok','miktar','bakiye'],kritik:['kritik','kritikstok'],hizli:['hizli'],grup:['grup','hizligrup','hizlisatisgrubu']};
   const H=rows[0].map(norm),ix={};for(const k in K)ix[k]=H.findIndex(h=>K[k].includes(h));
   if(ix.ad<0)return alert('"Ad" (Ürün adı) sütunu bulunamadı. İlk satır başlık olmalı: Ad;Barkod;Kategori;Birim;KDV;Alış;Satış;Stok');
   const g=(r,k)=>ix[k]>=0?(r[ix[k]]||'').trim():'';
@@ -682,13 +682,14 @@ function importCSV(f){if(!f)return;const r=new FileReader();r.onload=()=>{
     if(g(r,'birim'))p.birim=/kg/i.test(g(r,'birim'))?'KG':'ADET';
     for(const k of ['kdv','alis','fiyat','stok','kritik']){const v=num(g(r,k));if(g(r,k)&&!isNaN(v))p[k]=v}
     if(g(r,'hizli'))p.hizli=/^(1|evet|x|true|e)$/i.test(g(r,'hizli'));
+    if(g(r,'grup'))p.grup=g(r,'grup').toLocaleUpperCase('tr-TR');
     list.push({p,isNew});isNew?add++:upd++});
   if(!list.length)return alert('İçe aktarılacak ürün yok.');
   if(!confirm(`${add} yeni ürün eklenecek, ${upd} ürün güncellenecek. Devam?`))return;
   list.forEach(x=>{if(x.isNew)db.products.push(x.p)});save();toast('✔ Ürünler içe aktarıldı');go('urun')};
   r.readAsText(f,'utf-8')}
 function dlUrun(){const f=n=>String(n??'').replace('.',',');
-  const c='﻿Ad;Barkod;Kategori;Birim;KDV;Alış;Satış;Stok;Kritik;Hızlı\n'+db.products.map(p=>[p.ad.replace(/;/g,','),p.barkod,p.kat,p.birim,p.kdv,f(p.alis),f(p.fiyat),f(p.stok),f(p.kritik),p.hizli?'evet':''].join(';')).join('\n');
+  const c='﻿Ad;Barkod;Kategori;Birim;KDV;Alış;Satış;Stok;Kritik;Hızlı;Grup\n'+db.products.map(p=>[p.ad.replace(/;/g,','),p.barkod,p.kat,p.birim,p.kdv,f(p.alis),f(p.fiyat),f(p.stok),f(p.kritik),p.hizli?'evet':'',p.grup||''].join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download=`urunler-${today()}.csv`;a.click()}
 
 /* ---------- STOK ---------- */
