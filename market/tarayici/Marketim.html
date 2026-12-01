@@ -315,12 +315,15 @@ function temizTop(){const t=db.toptancilar.find(x=>x.ad.toLowerCase()==='abdulla
   if(kullanildi)return;db.toptancilar=db.toptancilar.filter(x=>x.id!==t.id);save();setTimeout(()=>toast('ABDULLAH ORAL toptancı listesinden çıkarıldı (gider olarak ekleyin)'),1200)}
 const AD_FIX={'DIMS':'DİMES','ERKLI':'ERİKLİ','ETI':'ETİ-ÜRPERLER GIDA','HEDEF':'HEDEF TOPTAN','PAM':'PAM ŞEKER','ULKER':'ÜLKER İLHANLAR GIDA','OZMO':'ŞÖLEN-OZMO','REDBUL':'REDBULL','SAKP':'SAKIPAĞA GÖKTEPE','NESTL':'NESTLE','PNAR':'PINAR'};
 function adDuzelt(){let n=0;db.toptancilar.forEach(t=>{const y=AD_FIX[t.ad];if(y&&!db.toptancilar.some(x=>x!==t&&x.ad===y)){t.ad=y;n++}});if(n){save();setTimeout(()=>toast(`✔ ${n} toptancının adı düzeltildi (DİMES, ERİKLİ ...)`),1500)}}
+function haftaEk(){if(db.ayarlar.find(x=>x.id==='hafta_ek1'))return;let n=0;
+  [[2,'ÖMER HOCA'],[3,'TEKEL'],[4,'TEKEL']].forEach(([gn,ad])=>{const t=db.toptancilar.find(x=>x.ad===ad);if(t){t.gunler=t.gunler||[];if(!t.gunler.includes(gn)){t.gunler.push(gn);n++}}});
+  db.ayarlar.push({id:'hafta_ek1',v:1});save();if(n)setTimeout(()=>toast(`✔ Excel'deki günlere göre ${n} geliş günü eklendi (Ömer Hoca: Salı, Tekel: Çarşamba-Perşembe)`),1800)}
 async function init(){padBuild();document.body.style.zoom=ZOOM;
   if(DESK){syncInfo=await DESK.info();if(!syncInfo.klasor){await setupScreen();syncInfo=await DESK.info()}
     try{await syncAll()}catch(e){setConn(false)}
     DESK.onChanged(async()=>{try{if(await syncAll())refreshUI()}catch(e){setConn(false)}})}
   else initStamp();
-  temizTop();adDuzelt();render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
+  temizTop();adDuzelt();haftaEk();render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
 const hhmm=d=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
 async function kaydet(){save();if(!lastSave)return;
@@ -892,9 +895,9 @@ function tDetay(t){
   <div class="card">${db.siparisler.filter(x=>x.tid===t.id).length?`<div class="muted" style="margin:0 0 6px">Son siparişler: ${[...db.siparisler.filter(x=>x.tid===t.id)].sort((a,b)=>a.gun<b.gun?1:-1).slice(0,5).map(x=>`${gunLbl(x.gun)}${x.tutar?' — '+TL(x.tutar):''}`).join(' · ')}</div>`:''}${urunKart(t)}</div>`}
 const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ÖMER HOCA','COLA','TEKEL','BEBETO','FRIGO','GANTEP','GOKFRST','SUCUK','WEST OSMANLI DAĞITIM','ALGİDA','AYAZ YUMURTA','ORGANİK YUMURTA'];
 const HAFTA={1:[['MALBRO'],['YUNTDAĞ-ÇAMÖNÜ'],['SÜTAŞ-ALTANLAR GIDA'],['NESTLE','NESTL'],['STARTOS'],['DANONE-HİMMET ALTAN'],['PINAR','PNAR'],['ZÜMRÜTCAN ÇEREZ'],['EKMEK'],['LEZİTA-ÖZBEK MNS','LEZİTA-ÖZBEK','LEZİTA'],['İÇİM'],['COLA'],['POŞET']],
- 2:[['PEPSİ-GÜLPAŞ'],['WİNSTON'],['FRİTOLAY'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['KEOPS'],['EKMEK'],['İÇİM'],['COLA']],
- 3:[['HEDEF TOPTAN','HEDEF'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['DİMES','DIMS'],['PAM ŞEKER','PAM'],['ÜLKER İLHANLAR GIDA','ULKER'],['ERİKLİ','ERKLI'],['BEBETO'],['SPİL ŞEKERLEME'],['EKMEK'],['ANTEPLY BAHARAT'],['SAKIPAĞA GÖKTEPE','SAKP']],
- 4:[['MALBRO'],['ETİ-ÜRPERLER GIDA','ETI'],['WİNSTON'],['COLA'],['NESTLE','NESTL'],['ŞÖLEN-OZMO','OZMO'],['SÜTAŞ-ALTANLAR GIDA'],['ERİKLİ','ERKLI'],['HEDEF TOPTAN','HEDEF'],['DİMES','DIMS'],['WEST OSMANLI DAĞITIM'],['ÜLKER İLHANLAR GIDA','ULKER'],['ORGANİK YUMURTA'],['EKMEK'],['AYAZ YUMURTA'],['LEZİTA-ÖZBEK MNS','LEZİTA']],
+ 2:[['PEPSİ-GÜLPAŞ'],['WİNSTON'],['FRİTOLAY'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['KEOPS'],['EKMEK'],['İÇİM'],['ÖMER HOCA'],['COLA']],
+ 3:[['HEDEF TOPTAN','HEDEF'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['DİMES','DIMS'],['PAM ŞEKER','PAM'],['ÜLKER İLHANLAR GIDA','ULKER'],['ERİKLİ','ERKLI'],['BEBETO'],['SPİL ŞEKERLEME'],['EKMEK'],['ANTEPLY BAHARAT'],['SAKIPAĞA GÖKTEPE','SAKP'],['TEKEL']],
+ 4:[['MALBRO'],['ETİ-ÜRPERLER GIDA','ETI'],['WİNSTON'],['COLA'],['NESTLE','NESTL'],['ŞÖLEN-OZMO','OZMO'],['SÜTAŞ-ALTANLAR GIDA'],['ERİKLİ','ERKLI'],['HEDEF TOPTAN','HEDEF'],['DİMES','DIMS'],['WEST OSMANLI DAĞITIM'],['ÜLKER İLHANLAR GIDA','ULKER'],['ORGANİK YUMURTA'],['EKMEK'],['AYAZ YUMURTA'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['TEKEL']],
  5:[['ALGİDA'],['SUCUK'],['REDBULL','REDBUL'],['COLA'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['EKMEK'],['PINAR','PNAR'],['BEBETO']],
  6:[['LEZİTA-ÖZBEK MNS','LEZİTA'],['MALBRO'],['WİNSTON'],['SAKIPAĞA GÖKTEPE','SAKP'],['GANTEP'],['EKMEK']],
  7:[['EKMEK'],['GEZEN TAVUK']]}; // GÜNLÜK sayfasındaki fotoğraflanan günlerden (haftanın örneği)
