@@ -150,3 +150,5 @@ SEPETTE GERİ AL: Sepet kartındaki "↶ GERİ AL" düğmesi (veya Ctrl+Z) son i
    - Gün sonu GİDER kartında "Bugün toptancılara yapılan ödemeler" tablosu: hangi toptancıya, hangi şekilde, ne kadar; her satırda ✏ Düzelt (toptancı/tutar/şekil değiştirilir) ve Sil. Toptancısı seçilmemiş ödemeler kırmızı uyarıyla görünür. "Tüm giderler" tablosu da aynı düğmelere sahiptir.
 
 [Excel günleri] Salı: ÖMER HOCA, Çarşamba ve Perşembe: TEKEL eklendi. "Bugün hangi toptancı gelecek" listesi GÜNLÜK Excel sayfalarına göre dolar.
+
+[Toptancılar] Üstte gün gün "X gelecek" tablosu (➕ gün ekle / ✕ çıkar), altta A-Z renkli liste. 📦 YENİ ÜRÜN GELDİ: fatura fotoğrafı yanda görünür, barkod okutarak/yazarak ürün girilir; stoğa + toptancı defterine işlenir.
