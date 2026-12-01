@@ -49,3 +49,10 @@ KASA EKRANI (KODPOS düzeni)
 HAZIR ÜRÜN LİSTESİ
    - "ornek/kodpos-urunleri.csv": KODPOS fotoğraflarından okunan 37 ürün (HIZLI SATIŞ 20, PEYNİR 10, TAVUK 7), adları ve satış fiyatlarıyla.
      Cihaz / Yedek > "Ürünleri içe aktar (CSV)" ile yükleyin. Alış fiyatı ve stok 0 gelir; KDV ve bölümler tahminidir, Ürünler veya Fiyat Listesi'nden düzeltin.
+
+TOPTANCILAR (cari defter)
+   - "Toptancılar" sekmesi: her toptancının defteri (GELEN, ÖNCEKİ, TOPLAM, ÖDEME, KALAN), yetkili kişi ve telefon, toplam borç.
+   - "Mal geldi" gelen malı, "Ödeme yap" ödemeyi yazar; ödeme o günün gün sonu giderine (Toptancı ödemesi) otomatik girer.
+   - Toptancıya çift tıklayıp "Geldiği günler"i seçin: sekmenin üstünde haftalık program çıkar, Kasa ekranında "Bugün gelecek toptancılar" görünür.
+   - Excel defterini aktarmak için CSV: Toptancı;Yetkili;Telefon;Tarih;Gelen;Ödeme;Not  (örnek: ornek/toptanci-defteri-bebeto.csv).
+     İçe aktarılan eski ödemeler gün sonu giderine yazılmaz (geçmiş kayıt).
