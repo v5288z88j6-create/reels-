@@ -1,0 +1,46 @@
+{
+  "name": "marketim",
+  "version": "1.0.0",
+  "description": "Marketim Programı",
+  "main": "main.js",
+  "author": "Marketim",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "tr.marketim.program",
+    "productName": "Marketim",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html"
+    ],
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
+    "compression": "maximum",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Marketim",
+      "language": "1055",
+      "artifactName": "Marketim-Kurulum.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  }
+}

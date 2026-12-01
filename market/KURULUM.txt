@@ -1,41 +1,34 @@
-MARKETİM PROGRAMI — WINDOWS KURULUM
+MARKETİM — WINDOWS MASAÜSTÜ PROGRAMI
 
-A) TEK BİLGİSAYAR (en basit)
-  index.html dosyasına çift tıklayın (Chrome veya Edge ile açılır). Veriler o tarayıcıda saklanır.
-  Her akşam üstteki "Kaydet" düğmesine basıp yedek dosyasını saklayın.
+1) PROGRAMI KURMA (her bilgisayarda)
+   - "Marketim-Kurulum.exe" dosyasına çift tıklayın. (Windows "bilinmeyen yayıncı" derse: Ek bilgi > Yine de çalıştır.)
+   - Yönetici izni gerekmez. Masaüstüne "Marketim" kısayolu konur.
+   - Program kendi penceresinde açılır; Edge/Chrome gerekmez.
 
-B) BİRDEN FAZLA BİLGİSAYAR (aynı veri, hepsinden görülür ve değiştirilir)
-  1) Ana bilgisayara (kasa/dükkandaki sürekli açık olan) bu klasörü kopyalayın.
-  2) Marketim.exe dosyasına çift tıklayın.
-     - Windows "bilinmeyen yayıncı" uyarısı verirse: "Ek bilgi" > "Yine de çalıştır".
-     - Güvenlik duvarı sorarsa: "Özel ağlar" için İzin ver'e basın.
-  3) Açılan siyah pencerede adresler yazar, örneğin:  http://192.168.1.25:8080
-     Ana bilgisayarda tarayıcı kendiliğinden açılır.
-  4) Diğer bilgisayarlarda Chrome/Edge'e o adresi yazın. Aynı market verisi açılır;
-     bir bilgisayarda yapılan değişiklik birkaç saniyede diğerlerinde görünür.
-  5) Siyah pencereyi KAPATMAYIN. Kapanırsa diğer bilgisayarlar bağlanamaz.
-     Bilgisayar açılınca kendiliğinden başlasın isterseniz Marketim.exe'nin kısayolunu
-     Başlat > Başlangıç klasörüne (Win+R > shell:startup) koyun.
+2) GOOGLE DRIVE (verilerin ortak saklandığı yer)
+   - Her bilgisayara "Google Drive for Desktop" kurun (drive.google.com/drive/download) ve markette kullandığınız
+     Google hesabıyla giriş yapın.
+   - Marketim ilk açılışta Drive klasörünü kendisi bulur; çıkan "…\Marketim" klasörünü seçin.
+     Bulamazsa "Başka klasör seç" ile Drive içinde bir klasör gösterin. Diğer bilgisayarlarda AYNI Drive klasörünü seçin.
+   - Her bilgisayar kendi dosyasını (veri-BILGISAYARADI.json) o klasöre yazar, diğerlerinin dosyalarını okuyup birleştirir.
+     Bir bilgisayardaki değişiklik Drive eşitlemesi bitince (birkaç saniye–dakika) diğerlerinde görünür.
+   - "Kaydet" düğmesi ve "Gün Sonu Al" ayrıca Drive içindeki "yedek" klasörüne tarih-saatli yedek yazar.
+   - Drive'ı "Akışla" modunda kullanıyorsanız Marketim klasörüne sağ tık > "Çevrimdışı erişim" > "Çevrimdışı kullanıma sun" deyin.
 
-  Veriler Marketim.exe'nin yanındaki veri.json dosyasında durur.
-  Yanındaki "yedek" klasörüne her gün otomatik yedek alınır (son 60 gün).
+3) KULLANICILAR
+   - Açılışta kullanıcı seçilir: Süleyman, Seher, Abdullah, Ömer (ana kullanıcı, müdür), Emine, Harun, Hasan. İlk şifre 1234.
+   - Herkes üstteki "🔑 Şifremi değiştir" ile kendi şifresini değiştirebilir.
+   - Müdür "Kullanıcılar" sekmesinde herkesin şifresini görür/değiştirir, kullanıcı ekler/siler.
+   - NOT: Şifreler okunabilir halde saklanır (müdür görebilsin diye). Drive klasörünü yetkisiz kişilerle PAYLAŞMAYIN.
 
-  Şifre koymak için (isteğe bağlı): kısayolun "Hedef" kutusuna sonuna boşluk bırakıp  -sifre 1234  ekleyin.
-  Port değiştirmek için:  -port 9000
+4) GÜN SONU
+   - Ana ekrandaki yeşil "GÜN SONU AL" düğmesi: bozuk/banknot sayımı, ödemeler, Yapı Kredi ve Kuveyt POS toplamlarını girersiniz;
+     Toplanan Para ve Net Karımız hesaplanır, aylık tabloya işlenir.
 
-  Önceden tek bilgisayarda girdiğiniz veri varsa: eski ekranda Cihaz / Yedek > "Yedeği indir",
-  sonra sunucu adresinde Cihaz / Yedek > "Yedekten geri yükle" ile aktarın.
+5) CİHAZLAR
+   - Barkod okuyucu (Perkon Tiger Q22): klavye gibi çalışır, Kasa ekranında okutmanız yeterli.
+   - Etiket yazıcı (Xprinter XP-470B): Windows'a yazıcı sürücüsünü kurun; Etiket sekmesi > Yazdır'da bu yazıcıyı seçin.
+   - Yazarkasa (Ingenico Move/5000F, KODPOS): resmi fişi bu cihazlardan kesmeye devam edin; Marketim stok, etiket ve takip içindir.
 
-  Bağlantı koparsa (kablo/wifi) program çalışmaya devam eder, ekranda 🔴 yazar;
-  bağlantı gelince değişiklikler otomatik birleştirilip gönderilir.
-
-  UYARI: Bu sunucu yalnız market içi ağ içindir; internete doğrudan açmayın.
-  Evden/başka şubeden erişmek için VPN (ör. Tailscale) kullanın.
-
-KULLANICILAR
-  Program açılınca kullanıcı seçme ekranı gelir: Süleyman, Seher, Abdullah, Ömer (ana kullanıcı, müdür), Emine, Harun, Hasan.
-  İlk şifre herkes için 1234'tür. Müdür (Ömer) "Kullanıcılar" sekmesinden herkesin şifresini görür ve değiştirir,
-  kullanıcı ekler/siler, müdür yetkisi verir. Herkes üstteki adına tıklayarak kendi şifresini de değiştirebilir.
-  Her satış ve gün kapanışı, işlemi yapan kullanıcının adıyla kaydedilir.
-  NOT: Şifreler okunabilir halde saklanır (müdür görebilsin diye). Bu, kasa girişini ayırmak içindir;
-  veri.json ve yedek dosyalarını yetkisiz kişilerle paylaşmayın.
+SINIRLAR: İki kasada aynı ürün aynı dakikada satılırsa stok sayısı kayabilir (ay sonu stok sayımı önerilir).
+Program kapalıyken diğer bilgisayarlardaki değişiklikler, açılınca otomatik birleştirilir.

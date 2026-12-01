@@ -60,6 +60,7 @@ table.xl td.net{background:#cfe4bf;color:#1d2733;font-weight:700}
 table.xl td.od{color:var(--dan);font-weight:600}
 table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:var(--bg)}
 .cin{font-size:18px;font-weight:600;text-align:right}
+.gsa{display:block;width:100%;font-size:22px;padding:16px;margin-bottom:12px;background:#0b7a44;letter-spacing:1px}
 .login{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .lbox{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:28px;max-width:560px;width:100%;text-align:center}
 .lbox h1{margin:0 0 4px;color:var(--pri2)}
@@ -76,13 +77,15 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:var(--bg
   <h1>🛒 Marketim Programı</h1>
   <span id="ciro" class="pill"></span>
   <span id="conn" class="pill" style="font-size:12px"></span>
-  <span id="usr" class="pill" style="cursor:pointer" title="Şifremi değiştir" onclick="sifremiDegistir()"></span>
+  <span id="usr" class="pill"></span>
+  <button class="kb" onclick="sifremiDegistir()" title="Kendi şifrenizi değiştirin">🔑 Şifremi değiştir</button>
   <button class="kb" onclick="logout()">Çıkış</button>
   <button class="kb" onclick="kaydet()" title="Kaydeder ve yedek dosyası indirir">💾 Kaydet</button>
   <nav id="nav"></nav>
 </header>
 <div id="toast"></div>
 <div id="login" class="login"></div>
+<div id="dlg" class="login" style="z-index:30"></div>
 <main id="app"></main>
 
 <script>
@@ -95,70 +98,77 @@ let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function seedUsers(){return [['u_suleyman','Süleyman'],['u_seher','Seher'],['u_abdullah','Abdullah'],['u_omer','Ömer'],['u_emine','Emine'],['u_harun','Harun'],['u_hasan','Hasan']]
   .map(([id,ad])=>({id,ad,sifre:'1234',rol:id==='u_omer'?'mudur':'kasiyer'}))}
-function normalize(d){d=d||{};if(!d.users||!d.users.length)d.users=seedUsers();d.products=d.products||[];d.sales=d.sales||[];d.held=d.held||[];d.closings=d.closings||{};d.seq=d.seq||1;
+function normalize(d){d=d||{};if(!d.users||!d.users.length)d.users=seedUsers();d.products=d.products||[];d.sales=d.sales||[];d.held=d.held||[];d.closings=d.closings||{};d.tomb=d.tomb||{};d.seq=d.seq||1;
   d.sales.forEach(x=>{x.uid=x.uid||'s'+x.no+'_'+x.tarih});return d}
 db=normalize(db);
 const clone=o=>JSON.parse(JSON.stringify(o));
 let lastSave=null;
 const localCache=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));lastSave=new Date();updateHdr();if(SRV){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,50)}}catch(e){alert('Kayıt yapılamadı: '+e.message)}};
+const save=()=>{try{stamp();localStorage.setItem(KEY,JSON.stringify(db));lastSave=new Date();updateHdr();
+  if(DESK){clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;DESK.save(JSON.stringify(db)).catch(()=>setConn(false))},100)}}catch(e){alert('Kayıt yapılamadı: '+e.message)}};
 
-/* ---------- ÇOKLU BİLGİSAYAR (sunucu) EŞİTLEME ---------- */
-let SRV=false,rev=0,base=null,dirty=false,pushing=false,pushT=null,pendingRender=false,online=true;
-function setConn(ok){online=ok;const c=$('#conn');if(!c)return;c.textContent=!SRV?'💻 Tek bilgisayar':ok?'🟢 Sunucuya bağlı':'🔴 Bağlantı yok — değişiklikler bekliyor'}
-async function fetchApi(method,path,body){
-  const go=async()=>{const h={'Content-Type':'application/json'};const pn=localStorage.getItem('marketim_pin');if(pn)h['X-Pin']=pn;
-    return fetch(path,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'})};
-  let r=await go();
-  if(r.status===401){const pn=prompt('Market şifresini girin:');if(pn===null)throw new Error('sifre');localStorage.setItem('marketim_pin',pn);r=await go();if(r.status===401){localStorage.removeItem('marketim_pin');throw new Error('sifre')}}
-  return r}
-function mergeList(B,L,S,key){const mb=new Map(B.map(x=>[x[key],x])),ml=new Map(L.map(x=>[x[key],x])),ms=new Map(S.map(x=>[x[key],x]));
-  const out=[];const ids=[...new Set([...ms.keys(),...ml.keys()])];
-  for(const id of ids){const b=mb.get(id),l=ml.get(id),sv=ms.get(id);
-    const jb=b&&JSON.stringify(b),jl=l&&JSON.stringify(l),js=sv&&JSON.stringify(sv);
-    if(l&&sv)out.push(jl===jb?sv:l);                       // ben değiştirdiysem benimki, yoksa sunucudaki
-    else if(l){if(!b||jl!==jb)out.push(l)}                 // ben ekledim/değiştirdim (sunucuda silinmiş olsa da kalsın)
-    else if(sv){if(!b||js!==jb)out.push(sv)}}              // başkası ekledi/değiştirdi (ben sildiysem silinsin)
-  return out}
-function merge3(B,L,S){B=normalize(clone(B||{}));S=normalize(clone(S));
-  const m={users:mergeList(B.users,L.users,S.users,'id'),products:mergeList(B.products,L.products,S.products,'id'),sales:mergeList(B.sales,L.sales,S.sales,'uid')};
-  const ck=[...new Set([...Object.keys(B.closings),...Object.keys(L.closings),...Object.keys(S.closings)])];m.closings={};
-  for(const k of ck){const b=B.closings[k],l=L.closings[k],sv=S.closings[k];const jb=JSON.stringify(b),jl=JSON.stringify(l),js=JSON.stringify(sv);
-    const v=l&&sv?(jl===jb?sv:l):l?((!b||jl!==jb)?l:undefined):sv?((!b||js!==jb)?sv:undefined):undefined;if(v)m.closings[k]=v}
-  m.held=JSON.stringify(L.held)!==JSON.stringify(B.held)?L.held:S.held;
-  m.sales.sort((a,b)=>a.tarih<b.tarih?-1:1);
-  const nos=m.sales.map(x=>x.no);if(new Set(nos).size!==nos.length)m.sales.forEach((x,i)=>x.no=i+1);
-  m.seq=Math.max(L.seq,S.seq,...m.sales.map(x=>x.no+1));
-  return normalize(m)}
-addEventListener('beforeunload',e=>{if(SRV&&(dirty||pushing)){e.preventDefault();e.returnValue=''}});
+/* ---------- MASAÜSTÜ + GOOGLE DRIVE EŞİTLEME ----------
+   Her bilgisayar yalnız kendi dosyasını (veri-<bilgisayar>.json) Drive klasörüne yazar,
+   diğerlerinin dosyalarını okuyup birleştirir. Kayıtlar "son değişen kazanır" (_t), silinenler "mezar taşı" (tomb) ile taşınır. */
+const DESK=window.marketim||null;
+let saleBase=new Set(),saveT=null,stampBase={},syncInfo=null,lastSync=null,pendingRender=false,nFiles=0;
+const sj=r=>JSON.stringify({...r,_t:0});
+function initStamp(){saleBase=new Set(db.sales.map(x=>x.uid));stampBase={};for(const col of ['products','users'])db[col].forEach(r=>{stampBase[col+':'+r.id]=sj(r)});for(const k in db.closings)stampBase['cl:'+k]=sj(db.closings[k])}
+function stamp(){const t=Date.now();db.tomb=db.tomb||{};
+  for(const col of ['products','users']){const seen=new Set();
+    db[col].forEach(r=>{const k=col+':'+r.id;seen.add(k);if(stampBase[k]!==sj(r)){r._t=t;stampBase[k]=sj(r);delete db.tomb[k]}});
+    for(const k of Object.keys(stampBase))if(k.startsWith(col+':')&&!seen.has(k)){db.tomb[k]=t;delete stampBase[k]}}
+  for(const d in db.closings){const k='cl:'+d,c=db.closings[d];if(stampBase[k]!==sj(c)){c._t=t;stampBase[k]=sj(c)}}
+  const cs=new Set(db.sales.map(x=>x.uid));for(const u of saleBase)if(!cs.has(u)){db.tomb['sales:'+u]=t}saleBase=cs}
+function mergeDbs(list){const tomb={};
+  list.forEach(d=>Object.entries(d.tomb||{}).forEach(([k,t])=>{if(!(tomb[k]>=t))tomb[k]=t}));
+  const lww=col=>{const m=new Map();list.forEach(d=>(d[col]||[]).forEach(r=>{const o=m.get(r.id);if(!o||(r._t||0)>(o._t||0))m.set(r.id,r)}));
+    return [...m.values()].filter(r=>!(tomb[col+':'+r.id]>=(r._t||0)&&tomb[col+':'+r.id]>0))};
+  const sm=new Map();list.forEach(d=>(d.sales||[]).forEach(x=>{x.uid=x.uid||'s'+x.no+'_'+x.tarih;if(!sm.has(x.uid)&&!tomb['sales:'+x.uid])sm.set(x.uid,x)}));
+  const sales=[...sm.values()].sort((a,b)=>a.tarih<b.tarih?-1:a.tarih>b.tarih?1:a.uid<b.uid?-1:1);sales.forEach((x,i)=>x.no=i+1);
+  const closings={};list.forEach(d=>Object.entries(d.closings||{}).forEach(([k,c])=>{const o=closings[k];if(!o||(c._t||0)>(o._t||0))closings[k]=c}));
+  return normalize({products:lww('products'),users:lww('users'),sales,closings,tomb,seq:sales.length+1,held:db.held})}
+async function syncAll(){const files=await DESK.loadAll();nFiles=files.length;
+  const merged=mergeDbs([...files.map(f=>normalize(f.data)),db]);
+  const changed=JSON.stringify(merged)!==JSON.stringify(db);
+  db=merged;initStamp();localCache();lastSync=new Date();setConn(true);
+  await DESK.save(JSON.stringify(db));return changed}
+function setConn(ok){const c=$('#conn');if(!c)return;
+  c.textContent=!DESK?'⚠ Eşitleme yok':ok?'☁ Drive eşitli'+(lastSync?' · '+hhmm(lastSync):''):'🔴 Drive yazılamıyor'}
+async function setupScreen(){return new Promise(async res=>{const c=await DESK.suggest();const L=$('#login');L.style.display='flex';
+  L.innerHTML=`<div class="lbox"><h1>🛒 Marketim</h1><h3>İlk kurulum</h3>
+   <p>Market verileri <b>Google Drive</b> klasöründe saklanır; böylece her bilgisayarda aynı veriler görünür. Her bilgisayarda <b>Google Drive for Desktop</b> kurulu ve aynı Google hesabıyla giriş yapılmış olmalıdır.</p>
+   ${c.length?'<p>Bulunan Drive klasörleri (birini seçin):</p>'+c.map((x,i)=>`<button class="ub" style="width:100%;margin-bottom:8px;font-size:14px" data-i="${i}">${esc(x)}</button>`).join(''):'<p class="err">Bu bilgisayarda Google Drive klasörü bulunamadı. Drive for Desktop kurulu mu?</p>'}
+   <p><button class="s" id="pk">Başka klasör seç…</button> <button class="s" id="lc">Drive kullanma (yalnız bu bilgisayar)</button></p></div>`;
+  const done=async p=>{await DESK.setFolder(p);L.style.display='none';L.innerHTML='';res()};
+  L.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>done(c[+b.dataset.i]));
+  $('#pk').onclick=async()=>{const p=await DESK.pick();if(p)done(p)};
+  $('#lc').onclick=()=>{if(confirm('Veriler yalnız bu bilgisayarda kalacak ve diğer bilgisayarlarla eşitlenmeyecek. Devam?'))done(null)}})}
+async function klasorDegistir(){if(!confirm('Veri klasörü değiştirilsin mi? (Yeni klasördeki veriler bu bilgisayarın verisiyle birleştirilir.)'))return;
+  await setupScreen();syncInfo=await DESK.info();await syncAll();render()}
 function inputActive(){const a=document.activeElement;if(!a)return false;if(a.id==='q'&&!a.value)return false;return ['INPUT','SELECT','TEXTAREA'].includes(a.tagName)}
 function refreshUI(){if(inputActive()){pendingRender=true;updateHdr();return}pendingRender=false;render()}
 document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{if(!inputActive()){pendingRender=false;render()}},80)});
-async function push(){if(!SRV||pushing)return;pushing=true;let merged=false;
-  try{while(dirty){
-    const r=await fetchApi('PUT','/api/data',{rev,data:db});
-    if(r.status===200){const j=await r.json();rev=j.rev;base=clone(db);dirty=false;setConn(true)}
-    else if(r.status===409){const j=await r.json();db=merge3(base,db,j.data);rev=j.rev;base=clone(normalize(j.data));localCache();merged=true}
-    else throw new Error('HTTP '+r.status)}}
-  catch(e){setConn(false);dirty=true;clearTimeout(pushT);pushT=setTimeout(push,5000)}
-  finally{pushing=false}
-  if(merged)refreshUI()}
-async function poll(){if(pushing)return;if(dirty){push();return}
-  try{const r=await fetchApi('GET','/api/rev');const j=await r.json();setConn(true);
-    if(j.rev!==rev){const r2=await fetchApi('GET','/api/data');const d=await r2.json();rev=d.rev;if(d.data){db=normalize(d.data);base=clone(db);localCache()}refreshUI()}}
-  catch(e){setConn(false)}}
+addEventListener('beforeunload',()=>{if(DESK&&saveT){clearTimeout(saveT);saveT=null;DESK.saveSync(JSON.stringify(db))}});
+/* alert/confirm sonrası odak hatası (Windows) + prompt yerine özel pencere */
+if(DESK){const _a=window.alert,_c=window.confirm;window.alert=m=>{_a(m);DESK.refocus()};window.confirm=m=>{const r=_c(m);DESK.refocus();return r}}
+function askText(msg,def='',pw=false){return new Promise(res=>{const d=$('#dlg');d.style.display='flex';
+  d.innerHTML=`<div class="lbox"><p>${esc(msg)}</p><input id="dlgi" type="${pw?'password':'text'}" value="${esc(def)}" autocomplete="off"><div><button class="b" id="dlgok">Tamam</button> <button class="s" id="dlgno">İptal</button></div></div>`;
+  const i=$('#dlgi');setTimeout(()=>{i.focus();i.select()},30);
+  const done=v=>{d.style.display='none';d.innerHTML='';res(v)};
+  $('#dlgok').onclick=()=>done(i.value);$('#dlgno').onclick=()=>done(null);
+  i.onkeydown=e=>{if(e.key==='Enter')done(i.value);if(e.key==='Escape')done(null)}})}
 async function init(){
-  if(location.protocol.startsWith('http')){
-    try{const r=await fetchApi('GET','/api/data');
-      if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const d=await r.json();SRV=true;rev=d.rev;
-        if(d.data){db=normalize(d.data);base=clone(db);localCache()}else{base=normalize({});dirty=true}}}
-    catch(e){SRV=false}}
-  render();setConn(true);
-  if(SRV){setInterval(poll,4000);if(dirty)push()}}
+  if(DESK){syncInfo=await DESK.info();if(!syncInfo.klasor){await setupScreen();syncInfo=await DESK.info()}
+    try{await syncAll()}catch(e){setConn(false)}
+    DESK.onChanged(async()=>{try{if(await syncAll())refreshUI()}catch(e){setConn(false)}})}
+  else initStamp();
+  render();setConn(true)}
 const hhmm=d=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
-async function kaydet(){save();if(!lastSave)return;if(SRV){clearTimeout(pushT);dirty=true;await push()}
-  dl('json');toast(SRV&&!online?'⚠ Sunucuya ulaşılamadı; bilgisayara kaydedildi, bağlantı gelince gönderilecek':'✔ Kaydedildi ('+hhmm(lastSave)+') — yedek dosyası indirildi')}
+async function kaydet(){save();if(!lastSave)return;
+  if(DESK){clearTimeout(saveT);saveT=null;try{await DESK.save(JSON.stringify(db));await DESK.backup(JSON.stringify(db));toast('✔ Kaydedildi ('+hhmm(lastSave)+') — Drive klasörüne yedeklendi')}catch(e){toast('⚠ Drive klasörüne yazılamadı: '+e.message)}}
+  else{dl('json');toast('✔ Kaydedildi ('+hhmm(lastSave)+') — yedek dosyası indirildi')}}
 function updateHdr(){const u=me();const ue=$('#usr');if(ue)ue.textContent=u?'👤 '+u.ad+(u.rol==='mudur'?' (Müdür)':''):'';
   const d=today();const n=db.sales.filter(s=>ld(s.tarih)===d).reduce((t,s)=>t+s.toplam,0);
   $('#ciro').textContent='Bugünkü ciro: '+TL(n)+(lastSave?' · kayıt '+hhmm(lastSave):'')}
@@ -189,8 +199,9 @@ function doLogin(){const u=db.users.find(x=>x.id===loginSel);if(!u)return;
     if(u.sifre==='1234')toast('⚠ Şifreniz varsayılan (1234). Üstteki adınıza tıklayıp değiştirin.')}
   else{loginErr='Şifre yanlış';showLogin()}}
 function logout(){cur=null;try{sessionStorage.removeItem('marketim_user')}catch(e){}loginSel=null;render()}
-function sifremiDegistir(){const u=me();if(!u)return;const o=prompt('Eski şifreniz:');if(o===null)return;if(o!==u.sifre)return alert('Eski şifre yanlış.');
-  const n=prompt('Yeni şifre:');if(n===null||!n.trim())return;u.sifre=n.trim();save();toast('✔ Şifre değiştirildi')}
+async function sifremiDegistir(){const u=me();if(!u)return;const o=await askText('Eski şifreniz:','',true);if(o===null)return;if(o!==u.sifre)return alert('Eski şifre yanlış.');
+  const n=await askText('Yeni şifre:','',true);if(n===null||!n.trim())return;const n2=await askText('Yeni şifre (tekrar):','',true);if(n2!==n)return alert('Şifreler aynı değil.');
+  u.sifre=n.trim();save();toast('✔ Şifreniz değiştirildi')}
 function kullanici(){if(!isMudur())return go('kasa');
   $('#app').innerHTML=`<div class="card"><h3 style="margin-top:0">Kullanıcılar ve şifreler</h3>
   <p class="muted">Bu sayfayı yalnız müdür görür. Şifreleri buradan görebilir ve değiştirebilirsiniz; kutudan çıkınca kaydedilir.</p>
@@ -232,7 +243,7 @@ function ozet(){const t=new Date(),y=t.getFullYear(),m=t.getMonth()+1;
 let cart=[],iade=false,cn=0;
 function kasa(){
   const hz=db.products.filter(p=>p.hizli);
-  $('#app').innerHTML=`${ozet()}<div class="grid g2"><div>
+  $('#app').innerHTML=`<button class="b gsa" onclick="gunSonuAl()">🌙 GÜN SONU AL</button>${ozet()}<div class="grid g2"><div>
   <div class="card"><label>Barkod veya ürün adı</label>
     <input id="q" placeholder="Barkodu okutun / ürün adı yazın" autofocus autocomplete="off">
     <div class="res" id="res" hidden></div>
@@ -268,8 +279,8 @@ function showInfo(p){const el=$('#info');if(!el)return;
 function pick(id){const p=find(id);if(!p)return;showInfo(p);
   if(!priceOnly)return quick(id);
   const q=$('#q');q.value='';$('#res').hidden=true;q.focus()}
-function quick(id){const p=find(id);if(!p)return;let q=1;
-  if(p.birim==='KG'){q=num(prompt(`${p.ad} kaç kg?`,'1')||'');if(!(q>0))return}
+async function quick(id){const p=find(id);if(!p)return;let q=1;
+  if(p.birim==='KG'){q=num((await askText(`${p.ad} kaç kg?`,'1'))||'');if(!(q>0))return}
   showInfo(p);addCart(id,q)}
 function addCart(id,q){const p=find(id);if(!p)return;
   const c=cart.find(c=>c.id===id);const n=(c?c.adet:0)+q;
@@ -422,6 +433,11 @@ function gunsonu(){
   <div class="card"><h3 style="margin-top:0">Satılan Ürünler</h3><table><tr><th>Ürün</th><th class="r">Adet</th><th class="r">Tutar</th></tr>${Object.entries(pl).sort((a,b)=>b[1].t-a[1].t).map(([n,v])=>`<tr><td>${esc(n)}</td><td class="r">${+v.a.toFixed(3)}</td><td class="r">${TL(v.t)}</td></tr>`).join('')||'<tr><td class="muted">Satış yok</td></tr>'}</table></div></div>`;
   closingUI(det)}
 
+function gunSonuAl(){
+  if(cart.length&&!confirm('Sepette satılmamış ürünler var. Yine de gün sonuna geçilsin mi?'))return;
+  if((db.held||[]).length&&!confirm('Bekleyen (beklemeye alınmış) fişler var. Yine de gün sonuna geçilsin mi?'))return;
+  gsDate=today();tab='gunsonu';render();setTimeout(()=>{$('#c_b1')?.focus();scrollTo(0,0)},60)}
+
 /* ---------- GÜN KAPANIŞI (Excel tablosu) ---------- */
 const clv=c=>{c=c||{};const cash=(c.b1||0)+(c.b2||0)+(c.b3||0),top=cash+(c.yk||0)+(c.kv||0);return{cash,top,net:top-(c.od||0)}};
 const dayCiro=d=>db.sales.filter(s=>ld(s.tarih)===d).reduce((t,s)=>t+s.toplam,0);
@@ -448,6 +464,7 @@ function closingUI(det){
     <div class="card stat" style="margin:0"><span>TOPLANAN PARA</span><b id="r_top">${TL(r.top)}</b></div>
     <div class="card stat" style="margin:0;background:#cfe4bf;color:#1d2733"><span style="color:#333">NET KARIMIZ</span><b id="r_net">${TL(r.net)}</b></div>
     <div class="card stat" style="margin:0"><span>Programdaki ciro / fark</span><b id="r_cr">${TL(dayCiro(gsDate))}</b><span id="r_fark">${c.od!==undefined||c.yk!==undefined?'Toplanan − ciro: '+TL(r.top-dayCiro(gsDate)):''}</span></div></div>
+   <p class="muted" style="margin:10px 0 0">Programdaki satışlara göre bugün: Nakit <b>${TL(db.sales.filter(x=>ld(x.tarih)===gsDate&&x.odeme==='Nakit').reduce((t,x)=>t+x.toplam,0))}</b> · Kart <b>${TL(db.sales.filter(x=>ld(x.tarih)===gsDate&&x.odeme==='Kart').reduce((t,x)=>t+x.toplam,0))}</b> (yazarkasa Z raporuyla karşılaştırın)</p>
    <p style="margin-bottom:0"><button class="b noprint" onclick="clSave()">Kapanışı Kaydet</button> <span class="muted">Toplanan para = nakit + Yapı Kredi + Kuveyt · Net = Toplanan − Ödemeler</span></p></div>
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${title}</h3><button class="s noprint" onclick="dlKapanis()">Excel'e aktar (CSV)</button></div>
    <div class="xlw" style="margin-top:8px"><table class="xl"><thead><tr><th>${title}</th><th>1 TL</th><th>5-10-20 TL</th><th>50-100-200 TL</th><th style="color:#d93025">ÖDEMELER TOPLAMI</th><th>YAPI KREDİ</th><th>KUVEYT</th><th>TOPLANAN PARA</th><th style="background:#9fcb85">NET KARIMIZ</th><th style="background:#ddd">Programdaki ciro</th></tr></thead>
@@ -456,7 +473,7 @@ function closingUI(det){
 function gdShift(n){const d=new Date(gsDate+'T12:00');d.setDate(d.getDate()+n);gsDate=ld(d);gunsonu()}
 function clVals(){const o={};for(const k of ['b1','b2','b3','od','yk','kv']){const v=num($('#c_'+k).value);o[k]=isNaN(v)?0:v}return o}
 function clCalc(){const o=clVals(),r=clv(o);$('#r_cash').textContent=TL(r.cash);$('#r_top').textContent=TL(r.top);$('#r_net').textContent=TL(r.net);$('#r_fark').textContent='Toplanan − ciro: '+TL(r.top-dayCiro(gsDate))}
-function clSave(){db.closings=db.closings||{};db.closings[gsDate]=Object.assign(clVals(),{kul:me()?.ad});save();toast('✔ Gün kapanışı kaydedildi');gunsonu()}
+function clSave(){db.closings=db.closings||{};db.closings[gsDate]=Object.assign(clVals(),{kul:me()?.ad});save();gunsonu();if(DESK){DESK.backup(JSON.stringify(db)).then(()=>toast('✔ Gün sonu alındı — Drive klasörüne yedeklendi')).catch(()=>toast('✔ Gün sonu kaydedildi'))}else toast('✔ Gün sonu kaydedildi')}
 function dlKapanis(){const [y,m]=gsDate.split('-').map(Number),nd=new Date(y,m,0).getDate(),f=n=>String(n||0).replace('.',',');
   let c='\ufeffTarih;1 TL;5-10-20 TL;50-100-200 TL;Ödemeler Toplamı;Yapı Kredi;Kuveyt;Toplanan Para;Net Karımız;Programdaki ciro\n';
   for(let i=1;i<=nd;i++){const k=`${y}-${String(m).padStart(2,'0')}-${String(i).padStart(2,'0')}`,cc=(db.closings||{})[k]||{},v=clv(cc);
@@ -543,8 +560,10 @@ function yedek(){
   <tr><td><b>Etiket yazıcı</b></td><td>Xprinter XP-470B (termal barkod yazıcı) — "Etiket" sekmesi, yazıcının Windows sürücüsü üzerinden basar.</td></tr>
   <tr><td><b>Barkod okuyucu</b></td><td>Perkon Tiger Q22 — USB klavye gibi çalışır, okutunca barkodu yazıp Enter gönderir. Kasa sekmesinde okutunca ürün adı, fiyat ve stok bilgisi çıkar; ekstra sürücü veya ayar gerekmez.</td></tr></table>
   <p class="muted">Not: Bu program yazarkasaya fiş göndermez; resmi fişi yazarkasadan kesmeye devam edin. Ürünleri iki sisteme tek tek girmemek için aşağıdaki CSV (Excel) aktarımını kullanın.</p></div>
-  <div class="card"><h3 style="margin-top:0">Birden fazla bilgisayar</h3>
-  <p>${SRV?`<b>🟢 Sunucu modu:</b> Bu bilgisayar ortak veriye bağlı. Diğer bilgisayarlarda tarayıcıya şu adresi yazın: <code>${esc(location.host)}</code> (sunucu bilgisayarın IP adresiyle; adresler Marketim penceresinde yazar). Her yerden değişiklik yapılır, hepsi anında eşitlenir.`:`<b>💻 Tek bilgisayar modu:</b> Veriler yalnız bu tarayıcıda. Birden fazla bilgisayarda kullanmak için <b>Marketim.exe</b>'yi ana bilgisayarda çalıştırıp diğer bilgisayarlarda onun adresini açın (KURULUM.txt).`}</p></div>
+  <div class="card"><h3 style="margin-top:0">Google Drive eşitleme</h3>
+  <p>${DESK?`Veri klasörü: <code>${esc(syncInfo?.klasor||'-')}</code><br>Bu bilgisayar: <b>${esc(syncInfo?.makine||'-')}</b> · Eşitlenen bilgisayar dosyası: <b>${nFiles}</b>${lastSync?' · Son eşitleme: '+hhmm(lastSync):''}`:'Masaüstü programında çalışmıyor; eşitleme yok.'}</p>
+  <p class="muted">Her bilgisayarda aynı Google hesabıyla Google Drive for Desktop açık olmalı. Bir bilgisayardaki değişiklik, Drive eşitlemesi tamamlanınca (genelde birkaç saniye–dakika) diğerlerinde görünür. İki kasada aynı ürün aynı dakikada satılırsa stok sayısı kayabilir; ay sonunda stok sayımı yapın.</p>
+  ${DESK?'<button class="s" onclick="klasorDegistir()">Veri klasörünü değiştir</button>':''}</div>
   <div class="card"><h3 style="margin-top:0">Ürün listesi (CSV / Excel)</h3><div class="row">
   <div><button class="b" onclick="dlUrun()">Ürünleri indir (CSV)</button></div>
   <div><label>Ürünleri içe aktar (CSV)</label><input type="file" accept=".csv,.txt" onchange="importCSV(this.files[0])"></div></div>
@@ -554,8 +573,8 @@ function yedek(){
   <div class="row"><div><button class="b" onclick="dl('json')">Yedeği indir (JSON)</button></div>
   <div><button class="b" onclick="dl('csv')">Satışları indir (CSV)</button></div>
   <div><label>Yedekten geri yükle</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div></div></div>
-  <div class="card"><h3 style="margin-top:0;color:var(--dan)">Tehlikeli bölge</h3>
-  <button class="s d" onclick="if(confirm('TÜM veriler silinecek!')){db=normalize({products:[],sales:[],seq:1,users:db.users});save();go('urun')}">Tüm verileri sil</button></div>`}
+  ${isMudur()?`<div class="card"><h3 style="margin-top:0;color:var(--dan)">Tehlikeli bölge</h3>
+  <button class="s d" onclick="if(confirm('TÜM ürünler ve satışlar silinecek! (Kullanıcılar ve gün kapanışları kalır.)')){db=normalize({products:[],sales:[],seq:1,users:db.users,closings:db.closings});save();go('urun')}">Tüm ürün ve satışları sil</button></div>`:''}`}
 function dl(t){let c,n,m;
   if(t==='json'){c=JSON.stringify(db,null,1);n=`market-yedek-${today()}.json`;m='application/json'}
   else{c='﻿No;Tarih;Ödeme;Ürün;Adet;Fiyat;Tutar\n'+db.sales.flatMap(s=>s.items.map(i=>[s.no,s.tarih,s.odeme,i.ad.replace(/;/g,','),i.adet,i.fiyat,(i.adet*i.fiyat).toFixed(2)].join(';'))).join('\n');n=`satislar-${today()}.csv`;m='text/csv'}
