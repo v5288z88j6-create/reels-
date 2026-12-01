@@ -136,3 +136,6 @@ RENKLER (toptancılar): bugün gelen toptancılar açık YEŞİL, bugün bekleni
 
 TOPTANCI DEFTERİ (Bebeto Excel görünümü): her toptancının sayfasında aynı görünüm — sarı başlık, TARİH - FİRMA / GELEN / İADE / ÖNCEKİ / TOPLAM / ÖDEME / ŞEKİL / KALAN ve sağda
 YETKİLİ KİŞİ ADI ve TELEFONU. Başlık kenarını sürükleyerek sütunlar genişletilir; genişlikler tüm toptancılar için ortak saklanır (çift tık: sıfırla).
+
+ANDROID (APK): indir/Marketim.apk — programın telefon/tablet sürümü (tek dosya, 70 KB). Veriler telefonda saklanır; "Kaydet"/CSV dosyaları İndirilenler/Marketim klasörüne kaydedilir ve paylaşma penceresi açılır (Drive/WhatsApp).
+   Kurulum: APK'yı indirin, açın; "bilinmeyen kaynaklardan yükleme"ye izin verin; Play Protect uyarısı çıkarsa "Yine de yükle". Kaynak: market/android (build.sh ile yeniden derlenir; imza anahtarı marketim.keystore).

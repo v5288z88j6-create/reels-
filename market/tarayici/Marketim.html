@@ -13,7 +13,7 @@ header h1{font-size:18px;margin:0;flex:1;color:var(--pri);white-space:nowrap}
 nav{display:flex;gap:4px;flex-wrap:wrap;width:100%}
 nav button{background:var(--card);color:#fff;border:1px solid var(--bd);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
 nav button:hover{background:var(--blue)}
-nav button.on{background:var(--pri);color:var(--ink);font-weight:700;border-color:var(--pri)}
+nav button.on{box-shadow:0 0 0 3px #fff,0 0 0 5px #000;transform:translateY(-1px);background:var(--pri);color:var(--ink);font-weight:700;border-color:var(--pri)}
 main{max-width:1600px;margin:0 auto;padding:16px}
 .card{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:16px;min-width:140px;min-height:44px}
 .card.mv{resize:both;overflow:auto}
@@ -161,10 +161,10 @@ table.xl.ex th{border:1px solid #000;font-size:14px;white-space:nowrap}
   <span id="ciro" class="pill"></span>
   <span id="conn" class="pill" style="font-size:12px"></span>
   <span id="usr" class="pill"></span>
-  <button class="kb sm" onclick="zoom(-0.1)" title="Küçült">A−</button><button class="kb sm" onclick="zoom(0.1)" title="Büyüt">A+</button><button class="kb sm" onclick="layReset()" title="Panel düzenini sıfırla">↺ Düzen</button>
-  <button class="kb" onclick="sifremiDegistir()" title="Kendi şifrenizi değiştirin">🔑 Şifremi değiştir</button>
-  <button class="kb" onclick="logout()">Çıkış</button>
-  <button class="kb" onclick="kaydet()" title="Kaydeder ve yedek dosyası indirir">💾 Kaydet</button>
+  <button class="kb sm" style="background:#c9d6ff" onclick="zoom(-0.1)" title="Küçült">A−</button><button class="kb sm" style="background:#35d0ff" onclick="zoom(0.1)" title="Büyüt">A+</button><button class="kb sm" style="background:#ff9f1a" onclick="layReset()" title="Panel düzenini sıfırla">↺ Düzen</button>
+  <button class="kb" style="background:#b794ff" onclick="sifremiDegistir()" title="Kendi şifrenizi değiştirin">🔑 Şifremi değiştir</button>
+  <button class="kb" style="background:#ff5c5c;color:#fff" onclick="logout()">Çıkış</button>
+  <button class="kb" style="background:#6fe08a" onclick="kaydet()" title="Kaydeder ve yedek dosyası indirir">💾 Kaydet</button>
   <nav id="nav"></nav>
 </header>
 <div id="toast"></div>
@@ -176,6 +176,7 @@ table.xl.ex th{border:1px solid #000;font-size:14px;white-space:nowrap}
 
 <script>
 const $=s=>document.querySelector(s);
+if(window.AndroidApp){const _ck=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download&&String(this.href).startsWith('blob:')){const nm=this.download;fetch(this.href).then(r=>r.blob()).then(b=>{const fr=new FileReader();fr.onload=()=>AndroidApp.save(nm,b.type||'application/octet-stream',String(fr.result).split(',')[1]);fr.readAsDataURL(b)});return}_ck.call(this)}}
 const num=v=>{let t=String(v??'').trim();if(t.includes(','))t=t.replace(/\./g,'');return parseFloat(t.replace(',','.'))};
 const TL=n=>(+n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' ₺';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -312,12 +313,14 @@ new MutationObserver(()=>{clearTimeout(tableEnhance.t);tableEnhance.t=setTimeout
 function temizTop(){const t=db.toptancilar.find(x=>x.ad.toLowerCase()==='abdullah oral');if(!t)return;
   const kullanildi=db.mallar.some(x=>x.tid===t.id)||db.iadeler.some(x=>x.tid===t.id)||db.siparisler.some(x=>x.tid===t.id)||db.giderler.some(x=>x.tid===t.id);
   if(kullanildi)return;db.toptancilar=db.toptancilar.filter(x=>x.id!==t.id);save();setTimeout(()=>toast('ABDULLAH ORAL toptancı listesinden çıkarıldı (gider olarak ekleyin)'),1200)}
+const AD_FIX={'DIMS':'DİMES','ERKLI':'ERİKLİ','ETI':'ETİ-ÜRPERLER GIDA','HEDEF':'HEDEF TOPTAN','PAM':'PAM ŞEKER','ULKER':'ÜLKER İLHANLAR GIDA','OZMO':'ŞÖLEN-OZMO','REDBUL':'REDBULL','SAKP':'SAKIPAĞA GÖKTEPE','NESTL':'NESTLE','PNAR':'PINAR'};
+function adDuzelt(){let n=0;db.toptancilar.forEach(t=>{const y=AD_FIX[t.ad];if(y&&!db.toptancilar.some(x=>x!==t&&x.ad===y)){t.ad=y;n++}});if(n){save();setTimeout(()=>toast(`✔ ${n} toptancının adı düzeltildi (DİMES, ERİKLİ ...)`),1500)}}
 async function init(){padBuild();document.body.style.zoom=ZOOM;
   if(DESK){syncInfo=await DESK.info();if(!syncInfo.klasor){await setupScreen();syncInfo=await DESK.info()}
     try{await syncAll()}catch(e){setConn(false)}
     DESK.onChanged(async()=>{try{if(await syncAll())refreshUI()}catch(e){setConn(false)}})}
   else initStamp();
-  temizTop();render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
+  temizTop();adDuzelt();render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
 const hhmm=d=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
 async function kaydet(){save();if(!lastSave)return;
@@ -331,7 +334,8 @@ const GRUP0=['HIZLI SATIŞ','PEYNİR','TAVUK'];const gruplar=()=>[...new Set([..
 
 const KATS=['TEKEL','TEMEL GIDA','MUH.GIDA','TEMİZLİK','KIRTASİYE'];
 const tabs={kullanici:'Kullanıcılar',kasa:'Kasa',urun:'Ürünler',fiyat:'Fiyat Listesi',etiket:'Etiket',stok:'Stok',toptanci:'Toptancılar',gunsonu:'Gün Kapanışı',rapor:'Rapor',yedek:'Cihaz / Yedek'};
-function nav(){ $('#nav').innerHTML=Object.entries(tabs).filter(([k])=>k!=='kullanici'||isMudur()).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('') }
+const NAVC={kullanici:['#b794ff','#000'],kasa:['#ffd400','#000'],urun:['#35d0ff','#000'],fiyat:['#ff9f1a','#000'],etiket:['#ff8fb1','#000'],stok:['#6fe08a','#000'],toptanci:['#2d6cff','#fff'],gunsonu:['#ff5c5c','#fff'],rapor:['#ffffff','#000'],yedek:['#9aa7c7','#000']};
+function nav(){ $('#nav').innerHTML=Object.entries(tabs).filter(([k])=>k!=='kullanici'||isMudur()).map(([k,v])=>{const c=NAVC[k]||['#fff','#000'];return `<button class="${k===tab?'on':''}" style="background:${c[0]};color:${c[1]}" onclick="go('${k}')">${v}</button>`}).join('') }
 function go(t){if(t==='kullanici'&&!isMudur())return;tab=t;render()}
 function render(){if(!me()){cur=null;showLogin();return}$('#login').style.display='none';if(tab==='kullanici'&&!isMudur())tab='kasa';nav();updateHdr();({kullanici,kasa,urun,fiyat,etiket,stok,toptanci,gunsonu,rapor,yedek})[tab]();enhance();setTimeout(hatirKontrol,500);
   if(tab!=='gunsonu'&&new Date().getHours()>=20&&!db.closings?.[today()])$('#app').insertAdjacentHTML('afterbegin',`<div class="card noprint" style="background:#fff3b0;color:#222">🌙 Bugünün gün kapanışı henüz yapılmadı. <button class="b" onclick="go('gunsonu')">Gün kapanışını aç</button></div>`)}
@@ -346,7 +350,8 @@ const isMudur=()=>me()?.rol==='mudur';
 function showLogin(){const L=$('#login');L.style.display='flex';const u=loginSel&&db.users.find(x=>x.id===loginSel);
   L.innerHTML=`<div class="lbox"><h1>🛒 Marketim</h1>`+(u
    ?`<p>Merhaba <b>${esc(u.ad)}</b>, şifrenizi girin</p><input id="lp" type="password" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()"><div class="err">${loginErr}</div>
-     <button class="b" onclick="doLogin()">Giriş</button> <button class="s" onclick="loginSel=null;loginErr='';showLogin()">‹ Geri</button>`
+     <button class="b" onclick="doLogin()">Giriş</button> <button class="s" onclick="loginSel=null;loginErr='';showLogin()">‹ Geri</button>
+     <p class="muted" style="margin:14px 0 0"><a style="cursor:pointer;text-decoration:underline" onclick="alert('Şifrenizi unuttuysanız müdüre (Ömer) başvurun. Müdür, Kullanıcılar sekmesinden şifrenizi görüp size söyleyebilir ya da yenisini verebilir.')">Şifremi unuttum</a></p>`
    :`<p class="muted">Kim giriş yapıyor?</p><div class="ulist">${db.users.map(x=>`<button class="ub ${x.id==='u_omer'?'main':''}" onclick="loginSel='${x.id}';loginErr='';showLogin()">${esc(x.ad)}<small>${x.rol==='mudur'?'Müdür':'Kasiyer'}${x.id==='u_omer'?' · Ana kullanıcı':''}</small></button>`).join('')}</div>`)+`</div>`;
   setTimeout(()=>$('#lp')?.focus(),30)}
 function doLogin(){const u=db.users.find(x=>x.id===loginSel);if(!u)return;
@@ -693,10 +698,13 @@ function giderDialog(id,pre){const g=id?db.giderler.find(x=>x.id===id):null;cons
    <label>Gider türü</label><select id="gt" onchange="gTurYeni(this)">${gturler().map(t=>`<option ${t===tur?'selected':''}>${esc(t)}</option>`).join('')}<option value="__yeni">＋ Yeni tür ekle…</option></select>
    <div id="trow" style="display:none"><label style="margin-top:8px">Hangi toptancı?</label><select id="gtid" style="margin:0" onchange="gTidSek()"><option value="">(seçilmedi)</option>${db.toptancilar.map(t=>`<option value="${t.id}" ${((g?.tid||pre?.tid)===t.id)?'selected':''}>${esc(t.ad)}</option>`).join('')}</select></div>
    <label style="margin-top:8px">Açıklama (not…)</label><input id="ga" value="${esc(g?.aciklama||'')}" style="text-align:left;font-size:16px;margin:0">
-   <div class="row" style="margin-top:8px"><div><label>Ödeme şekli</label><select id="gsek" style="margin:0">${SEKIL.map(x=>`<option ${x===(g?.sek||sonSek(g?.tid||pre?.tid)||'Nakit')?'selected':''}>${x}</option>`).join('')}</select></div></div>
+   <div class="row" style="margin-top:8px"><div><label>Ödeme şekli</label>
+    <div id="gsekb" class="noprint" style="display:flex;gap:6px;margin-bottom:6px"><button type="button" class="s" style="flex:1;font-weight:800;background:#6fe08a;color:#000;border:0;padding:10px" onclick="gSekSec('Nakit')">💵 Nakit</button><button type="button" class="s" style="flex:1;font-weight:800;background:#2d6cff;color:#fff;border:0;padding:10px" onclick="gSekSec('Kredi kartı')">💳 Kredi kartı</button><button type="button" class="s" style="flex:1;font-weight:800;background:#ff9f1a;color:#000;border:0;padding:10px" onclick="gSekSec('EFT')">🏦 EFT</button></div>
+    <select id="gsek" style="margin:0">${SEKIL.map(x=>`<option ${x===(g?.sek||sonSek(g?.tid||pre?.tid)||'Nakit')?'selected':''}>${x}</option>`).join('')}</select></div></div>
    <div id="adetrow" style="display:none"><div class="row" style="margin-top:8px"><div><label>Birim fiyat ₺ (tanesi)</label><input id="gbf" type="number" step="0.01" min="0" value="${g?.birim||''}" oninput="gAdetHesap()" style="margin:0;font-size:18px"></div><div><label>Kaç adet aldık?</label><input id="gad" type="number" step="any" min="0" value="${g?.adet||''}" oninput="gAdetHesap()" style="margin:0;font-size:18px"></div></div><div class="muted" style="margin-top:4px">Toplam = birim fiyat × adet. Bu türde ödeme şekli sabittir.</div></div>
-   <div class="row" style="margin-top:8px"><div><label>Tutar ₺ (toplam ödenecek)</label><input id="gm" type="number" step="0.01" min="0" value="${g?g.tutar:(pre?.tutar||'')}" style="font-size:18px;margin:0"></div>
+   <div class="row" style="margin-top:8px"><div><label>Ödenecek miktar ₺</label><input id="gm" type="number" step="0.01" min="0" value="${g?g.tutar:(pre?.tutar||'')}" style="font-size:18px;margin:0"></div>
    <div><label>Tarih</label><input id="gdt" type="date" value="${g?g.gun:today()}" style="font-size:16px;margin:0"></div></div>
+   <div id="gborc" style="margin-top:6px"></div>
    <p style="text-align:right;margin:14px 0 0">${g?`<button class="s d" onclick="giderSil('${g.id}')">Sil</button> `:''}<button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="giderKaydet('${g?g.id:''}')">Kaydet</button></p></div>`;
   tidToggle();setTimeout(()=>$('#gm')?.focus(),40)}
 function tidToggle(){const r=$('#trow');if(r)r.style.display=$('#gt').value==='Toptancı ödemesi'?'block':'none';
@@ -704,7 +712,11 @@ function tidToggle(){const r=$('#trow');if(r)r.style.display=$('#gt').value==='T
   ar.style.display=var_?'block':'none';const gm=$('#gm'),gs=$('#gsek');
   if(var_){if(!$('#gbf').value)$('#gbf').value=ay.birim;if(ay.sek){gs.value=ay.sek;gs.disabled=true}gm.readOnly=true;gAdetHesap()}
   else{gs.disabled=false;gm.readOnly=false;gTidSek()}}
-function gTidSek(){const sel=$('#gtid');if(!sel||$('#gt').value!=='Toptancı ödemesi')return;const t=tFind(sel.value),gs=$('#gsek');if(t&&t.sekSabit){gs.value=t.sekSabit;gs.disabled=true}else{gs.disabled=false;const z=sonSek(sel.value);if(z)gs.value=z}}
+function gSekSec(x){const s=$('#gsek');if(s&&!s.disabled){s.value=x}}
+function gBorc(){const el=$('#gborc'),sel=$('#gtid');if(!el)return;
+  if($('#gt').value!=='Toptancı ödemesi'||!sel||!sel.value){el.innerHTML='';return}
+  const kb=kalanOf(sel.value);el.innerHTML=kb>0.005?`<span class="muted">Güncel borcumuz:</span> <b style="color:var(--pri)">${TL(kb)}</b> <button type="button" class="s" onclick="$('#gm').value='${kb.toFixed(2)}'">Tamamını öde</button>`:`<span class="muted">Bu toptancıya güncel borç yok.</span>`}
+function gTidSek(){gBorc();const sel=$('#gtid');if(!sel||$('#gt').value!=='Toptancı ödemesi')return;const t=tFind(sel.value),gs=$('#gsek');if(t&&t.sekSabit){gs.value=t.sekSabit;gs.disabled=true}else{gs.disabled=false;const z=sonSek(sel.value);if(z)gs.value=z}}
 function gAdetHesap(){const b=num($('#gbf').value),a=num($('#gad').value);$('#gm').value=(isNaN(b)||isNaN(a)||!(a>0))?'':String(+(b*a).toFixed(2))}
 async function gTurYeni(sel){if(sel.value!=='__yeni'){tidToggle();return}const n=(await askText('Yeni gider türü (örn. Temizlik, Tamir):'))?.trim();
   giderDialogKeep(n,sel)}
@@ -798,7 +810,7 @@ function bugunKart(){const l=gelenler(bugunNo()),gun=today();const dur=t=>H('h:'
   return `<div class="card noprint" style="margin-bottom:12px"><button class="bekb" onclick="bekAcik=!bekAcik;kasa()"><span style="color:var(--pri)">📅 BUGÜN BEKLENEN TOPTANCILAR (${GUNLER[bugunNo()-1]})</span> <span class="tag ${bek?'':'ok'}">${bek} bekleniyor / ${l.length} toptancı</span> <span style="float:right;color:var(--pri)">${bekAcik?'▲ kapat':'▼ aç'}</span></button>
    ${bekAcik?(l.length?`<table style="margin-top:8px">${l.map(satir).join('')}</table>`:'<p class="muted" style="margin:8px 0 0">Bugün gelmesi beklenen toptancı yok. Toptancılar sekmesinde toptancıya çift tıklayıp “Geldiği günler”i seçin.</p>'):''}</div>`}
 function haftaKart(){const bn=bugunNo(),gun=today();
-  return `<div class="card"><h3 style="margin:0 0 8px">📅 Haftalık program — hangi gün hangi toptancı gelecek</h3><div class="xlw"><table class="xl" data-rzk="hafta"><thead><tr>${GUNLER.map((g,i)=>`<th style="${i+1===bn?'background:#fff':''}">${g}${i+1===bn?' (bugün)':''}</th>`).join('')}</tr></thead><tbody><tr>${GUNLER.map((g,i)=>{const l=gelenler(i+1);return `<td style="vertical-align:top;${i+1===bn?'background:rgba(255,212,0,.18)':''}">${l.length?l.map(t=>`<div class="${i+1===bn?(H('h:'+gun+':geldi:'+t.id)?.durum==='geldi'?'hg':'hb'):''}" style="padding:3px 0;cursor:pointer;font-weight:${t.id===tsel?800:600}" onclick="tsel='${t.id}';toptanci()" title="Geçmiş ödemeleri ve borcu görmek için tıklayın">${i+1===bn&&H('h:'+gun+':geldi:'+t.id)?.durum==='geldi'?'✔ ':''}${esc(t.ad)}</div>`).join(''):'<span class="muted">—</span>'}</td>`}).join('')}</tr></tbody></table></div></div>`}
+  return `<div class="card"><h3 style="margin:0 0 4px">📅 BUGÜN HANGİ TOPTANCI GELECEK?</h3><div style="font-size:16px;margin-bottom:8px">Bugün (${GUNLER[bn-1]}): <b style="color:var(--pri)">${gelenler(bn).map(t=>esc(t.ad)).join(', ')||'—'}</b> <span class="muted" style="font-size:12px">· diğer günler aşağıdaki tabloda</span></div><div class="xlw"><table class="xl" data-rzk="hafta"><thead><tr>${GUNLER.map((g,i)=>`<th style="${i+1===bn?'background:#fff':''}">${g}${i+1===bn?' (bugün)':''}</th>`).join('')}</tr></thead><tbody><tr>${GUNLER.map((g,i)=>{const l=gelenler(i+1);return `<td style="vertical-align:top;${i+1===bn?'background:rgba(255,212,0,.18)':''}">${l.length?l.map(t=>`<div class="${i+1===bn?(H('h:'+gun+':geldi:'+t.id)?.durum==='geldi'?'hg':'hb'):''}" style="padding:3px 0;cursor:pointer;font-weight:${t.id===tsel?800:600}" onclick="tsel='${t.id}';toptanci()" title="Geçmiş ödemeleri ve borcu görmek için tıklayın">${i+1===bn&&H('h:'+gun+':geldi:'+t.id)?.durum==='geldi'?'✔ ':''}${esc(t.ad)}</div>`).join(''):'<span class="muted">—</span>'}</td>`}).join('')}</tr></tbody></table></div></div>`}
 const toptAd=id=>(db.toptancilar.find(t=>t.id===id)||{}).ad||'';
 const odemeler=tid=>db.giderler.filter(g=>g.tur==='Toptancı ödemesi'&&g.tid===tid);
 function defter(tid){const ev=[],rk={m:0,i:1,o:2};
@@ -845,9 +857,9 @@ function tDetay(t){
   const rows=ev.map(e=>`<tr ondblclick="${e.k==='m'?`malDialog('${e.id}')`:e.k==='i'?`iadeDialog('${e.id}')`:`giderDialog('${e.id}')`}" title="Değiştirmek için çift tıklayın"><td>${gunLbl(e.gun)}</td><td class="r">${f(e.gelen)}</td><td class="r">${e.iade?(e.bek?`<span style="color:#d4141c;font-weight:800">${TL(e.iade)} ⚠</span>`:'−'+TL(e.iade)):''}</td><td class="r y">${TL(e.onceki)}</td><td class="r y">${TL(e.toplam)}</td><td class="r">${f(e.odeme)}</td><td>${esc(e.sek||'')}</td><td class="r y"><b>${TL(e.kalan)}</b></td><td>${esc(e.not)}</td><td></td><td></td></tr>`).join('')
     ||'<tr><td colspan="11" style="color:#555">Henüz kayıt yok. “Mal geldi” veya “Ödeme yap” ile başlayın.</td></tr>';
   const defterKart=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">📒 ${esc(t.ad)} defteri</h3><span class="muted" style="font-size:12px">Sütun kenarını sürükleyerek genişletin · satıra çift tıklayınca değiştirilir</span></div>
-   <div class="xlw" style="margin-top:8px"><table class="xl ex" data-rzk="ledger"><thead><tr><th>TARİH - ${esc(t.ad)}</th><th>GELEN</th><th>İADE</th><th>ÖNCEKİ</th><th>TOPLAM</th><th>ÖDEME</th><th>ŞEKİL</th><th>KALAN</th><th>YETKİLİ KİŞİ ADI ve TELEFONU</th><th style="cursor:pointer" onclick="toptDialog('${t.id}')" title="Değiştirmek için tıklayın">${esc(t.yetkili||'—')}</th><th style="cursor:pointer" onclick="toptDialog('${t.id}')" title="Değiştirmek için tıklayın">${esc(t.tel||'—')}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><div><h2 style="margin:0;color:var(--pri)">${esc(t.ad)}</h2><div class="muted">Yetkili: <b style="color:#fff">${esc(t.yetkili||'-')}</b> · Tel: <b style="color:#fff">${esc(t.tel||'-')}</b>${t.not?' · '+esc(t.not):''} · <span style="cursor:pointer;text-decoration:underline" onclick="toptDialog('${t.id}')">düzenle</span></div></div>
-    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" onclick="malUrunDialog('${t.id}')">📦 Mal geldi</button><button class="b" style="background:#ff9f1a" onclick="iadeDialog(null,'${t.id}')">↩ İade</button><button class="b gdr" onclick="giderDialog(null,{tur:'Toptancı ödemesi',tid:'${t.id}'})">💸 Ödeme yap</button><button class="s" onclick="sipKaydetEl('${t.id}')">📞 Sipariş verdim</button></div></div>
+   <div class="xlw" style="margin-top:8px"><table class="xl ex" data-rzk="ledger"><thead><tr><th>TARİH - ${esc(t.ad)}</th><th>GELEN</th><th>İADE</th><th>ÖNCEKİ</th><th>TOPLAM</th><th>ÖDEME</th><th>ŞEKİL</th><th>KALAN</th><th>SORUMLU KİŞİ ADI ve TELEFONU</th><th style="cursor:pointer" onclick="toptDialog('${t.id}')" title="Değiştirmek için tıklayın">${esc(t.yetkili||'—')}</th><th style="cursor:pointer" onclick="toptDialog('${t.id}')" title="Değiştirmek için tıklayın">${esc(t.tel||'—')}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><div><h2 style="margin:0;color:var(--pri)">${esc(t.ad)}</h2><div class="muted">Sorumlu kişi: <b style="color:#fff">${esc(t.yetkili||'-')}</b> · Tel: <b style="color:#fff">${esc(t.tel||'-')}</b>${t.not?' · '+esc(t.not):''} · <span style="cursor:pointer;text-decoration:underline" onclick="toptDialog('${t.id}')">düzenle</span></div></div>
+    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" onclick="malUrunDialog('${t.id}')">📦 Mal geldi</button><button class="b" style="background:#ff9f1a" onclick="iadeDialog(null,'${t.id}')">↩ İade</button><button class="b gdr" onclick="giderDialog(null,{tur:'Toptancı ödemesi',tid:'${t.id}'})">💸 Ödeme yap</button><button class="b" style="background:#35d0ff" onclick="sorumluDialog('${t.id}')">👤 Sorumlu kişi</button><button class="s" onclick="sipKaydetEl('${t.id}')">📞 Sipariş verdim</button></div></div>
    ${bekBanner(t.id)}
    <div class="grid g4" style="margin-top:10px"><div class="card stat" style="margin:0;background:var(--pri);color:#000"><span style="color:#000">GÜNCEL BORCUMUZ</span><b style="font-size:32px">${kalan>=0?TL(kalan):'Alacak '+TL(-kalan)}</b></div>
     <div class="card stat" style="margin:0"><span>Toplam alınan mal</span><b>${TL(topMal)}</b></div><div class="card stat" style="margin:0"><span>Toplam ödenen</span><b>${TL(topOd)}</b></div><div class="card stat" style="margin:0"><span>Düşülen iade</span><b>${TL(topIade)}</b></div></div></div>
@@ -1043,10 +1055,16 @@ function sigaraKaydet(){SIGARA.forEach((ad,i)=>{const g=c=>num(document.querySel
   if(!p){p={id:Date.now()+Math.floor(Math.random()*1000)+i,ad,kat:'TEKEL',birim:'ADET',kdv:20,alis:0,fiyat:0,stok:0,kritik:5,barkod:'',hizli:true,grup:'HIZLI SATIŞ'};db.products.push(p)}
   p.fiyat=isNaN(sf)?p.fiyat:sf;p.alis=isNaN(al)?p.alis:al;if(!isNaN(sk))p.stok=sk;p.hizli=true;p.grup=p.grup||'HIZLI SATIŞ'});
   save();closeDlg();toast('✔ Sigara tuşları hazır — Kasa ekranının HIZLI SATIŞ grubunda');refreshUI()}
+function sorumluDialog(tid){const t=tFind(tid);if(!t)return;const d=$('#dlg');d.style.display='flex';
+  d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 8px">👤 Sorumlu kişi — ${esc(t.ad)}</h3>
+   <label>Sorumlu kişinin adı</label><input id="sk_a" value="${esc(t.yetkili||'')}" style="text-align:left;margin:0 0 8px;font-size:18px">
+   <label>Telefon</label><input id="sk_t" type="tel" inputmode="tel" value="${esc(t.tel||'')}" style="text-align:left;margin:0;font-size:18px">
+   <p style="text-align:right;margin:14px 0 0"><button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="sorumluKaydet('${t.id}')">Kaydet</button></p></div>`;setTimeout(()=>$('#sk_a')?.focus(),40)}
+function sorumluKaydet(tid){const t=tFind(tid);t.yetkili=$('#sk_a').value.trim();t.tel=$('#sk_t').value.trim();save();closeDlg();toast('✔ Sorumlu kişi kaydedildi: '+(t.yetkili||'-')+' '+t.tel);refreshUI()}
 function toptDialog(id){const t=id?db.toptancilar.find(x=>x.id===id):null;const d=$('#dlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 8px">${t?'✏️ Toptancıyı değiştir':'➕ Yeni toptancı'}</h3>
    <label>Toptancı / firma adı</label><input id="tn" value="${esc(t?.ad||'')}" style="text-align:left;font-size:17px;margin:0 0 8px">
-   <div class="row"><div><label>Yetkili kişi</label><input id="ty" value="${esc(t?.yetkili||'')}" style="text-align:left;font-size:16px;margin:0"></div><div><label>Telefon</label><input id="tt" value="${esc(t?.tel||'')}" style="text-align:left;font-size:16px;margin:0"></div></div>
+   <div class="row"><div><label>Sorumlu kişi adı</label><input id="ty" value="${esc(t?.yetkili||'')}" style="text-align:left;font-size:16px;margin:0"></div><div><label>Telefon</label><input id="tt" value="${esc(t?.tel||'')}" style="text-align:left;font-size:16px;margin:0"></div></div>
    <label style="margin-top:8px">Ödeme şekli</label><select id="tsek" style="margin:0"><option value="">Otomatik (en son nasıl ödediysem)</option>${SEKIL.map(x=>`<option value="${x}" ${t?.sekSabit===x?'selected':''}>Hep ${x}</option>`).join('')}</select>
    <label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;color:#fff;font-size:14px"><input type="checkbox" id="tib" style="width:auto" ${t?.iadeBtn?'checked':''}> Bildirimde ve listede "⚠ İADE VAR" düğmesi göster (iadesi sık olan toptancı)</label>
    <label style="margin-top:8px">Toptancı türü</label><select id="ttip" style="margin:0"><option value="">Normal (mal getirir)</option><option value="siparis" ${t?.tip==='siparis'?'selected':''}>Temsilci gelip sipariş yazar gider (ör. Algida)</option></select>
