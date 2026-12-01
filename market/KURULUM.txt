@@ -31,3 +31,11 @@ B) BİRDEN FAZLA BİLGİSAYAR (aynı veri, hepsinden görülür ve değiştirili
 
   UYARI: Bu sunucu yalnız market içi ağ içindir; internete doğrudan açmayın.
   Evden/başka şubeden erişmek için VPN (ör. Tailscale) kullanın.
+
+KULLANICILAR
+  Program açılınca kullanıcı seçme ekranı gelir: Süleyman, Seher, Abdullah, Ömer (ana kullanıcı, müdür), Emine, Harun, Hasan.
+  İlk şifre herkes için 1234'tür. Müdür (Ömer) "Kullanıcılar" sekmesinden herkesin şifresini görür ve değiştirir,
+  kullanıcı ekler/siler, müdür yetkisi verir. Herkes üstteki adına tıklayarak kendi şifresini de değiştirebilir.
+  Her satış ve gün kapanışı, işlemi yapan kullanıcının adıyla kaydedilir.
+  NOT: Şifreler okunabilir halde saklanır (müdür görebilsin diye). Bu, kasa girişini ayırmak içindir;
+  veri.json ve yedek dosyalarını yetkisiz kişilerle paylaşmayın.
