@@ -297,12 +297,15 @@ function tableEnhance(){const app=$('#app');if(!app)return;
       const mv=ev=>setRowH(tb,Math.max(22,Math.round(h0+(ev.clientY-y0)/z)));const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);LAY.rows[key]=parseFloat(tb.style.getPropertyValue('--rh'));saveLay()};addEventListener('mousemove',mv);addEventListener('mouseup',up)});
     r.addEventListener('dblclick',e=>{e.stopPropagation();delete LAY.rows[key];saveLay();tb.removeAttribute('data-rh');tb.style.removeProperty('--rh')})})}
 new MutationObserver(()=>{clearTimeout(tableEnhance.t);tableEnhance.t=setTimeout(tableEnhance,60)}).observe(document.documentElement,{childList:true,subtree:true});
+function temizTop(){const t=db.toptancilar.find(x=>x.ad.toLowerCase()==='abdullah oral');if(!t)return;
+  const kullanildi=db.mallar.some(x=>x.tid===t.id)||db.iadeler.some(x=>x.tid===t.id)||db.siparisler.some(x=>x.tid===t.id)||db.giderler.some(x=>x.tid===t.id);
+  if(kullanildi)return;db.toptancilar=db.toptancilar.filter(x=>x.id!==t.id);save();setTimeout(()=>toast('ABDULLAH ORAL toptancı listesinden çıkarıldı (gider olarak ekleyin)'),1200)}
 async function init(){padBuild();document.body.style.zoom=ZOOM;
   if(DESK){syncInfo=await DESK.info();if(!syncInfo.klasor){await setupScreen();syncInfo=await DESK.info()}
     try{await syncAll()}catch(e){setConn(false)}
     DESK.onChanged(async()=>{try{if(await syncAll())refreshUI()}catch(e){setConn(false)}})}
   else initStamp();
-  render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
+  temizTop();render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
 const hhmm=d=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
 async function kaydet(){save();if(!lastSave)return;
@@ -665,7 +668,7 @@ function gunSonuAl(){
   gsDate=today();tab='gunsonu';render();setTimeout(()=>{$('#c_yk')?.focus();scrollTo(0,0)},60)}
 
 /* ---------- GİDERLER ---------- */
-const GTUR0=['Toptancı ödemesi','Kira','Elektrik','İnternet','Personel maaşı','Benzin','Benzin (Jeneratör)','Poşet','Diğer'];
+const GTUR0=['Toptancı ödemesi','Kira','Elektrik','İnternet','Personel maaşı','Benzin','Benzin (Jeneratör)','Poşet','Abdullah Oral','Diğer'];
 const GCOL=[['top','TOPTANCI','Toptancı ödemesi'],['kira','KİRA','Kira'],['elk','ELEKTRİK','Elektrik'],['net','İNTERNET','İnternet'],['maas','PERSONEL MAAŞI','Personel maaşı']];
 const gturler=()=>[...new Set([...GTUR0,...db.giderler.map(g=>g.tur)])];
 const giderDay=d=>db.giderler.filter(g=>g.gun===d&&!g.defter);
@@ -674,7 +677,7 @@ function giderCols(d){const o={top:0,kira:0,elk:0,net:0,maas:0,diger:0};giderDay
 function giderDialog(id,pre){const g=id?db.giderler.find(x=>x.id===id):null;const d=$('#dlg');d.style.display='flex';
   const tur=g?g.tur:(pre?.tur||'Benzin');
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 8px">${g?'✏️ Gideri değiştir':'➕ Gider ekle'}</h3>
-   <label>Hızlı seçim</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${['Benzin','Benzin (Jeneratör)','Poşet','Toptancı ödemesi','Kira','Elektrik','İnternet','Personel maaşı'].map(t=>`<button class="s" onclick="$('#gt').value='${t}';tidToggle()">${t}</button>`).join('')}</div>
+   <label>Hızlı seçim</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${['Benzin','Benzin (Jeneratör)','Poşet','Abdullah Oral','Toptancı ödemesi','Kira','Elektrik','İnternet','Personel maaşı'].map(t=>`<button class="s" onclick="$('#gt').value='${t}';tidToggle()">${t}</button>`).join('')}</div>
    <label>Gider türü</label><select id="gt" onchange="gTurYeni(this)">${gturler().map(t=>`<option ${t===tur?'selected':''}>${esc(t)}</option>`).join('')}<option value="__yeni">＋ Yeni tür ekle…</option></select>
    <div id="trow" style="display:none"><label style="margin-top:8px">Hangi toptancı?</label><select id="gtid" style="margin:0" onchange="gTidSek()"><option value="">(seçilmedi)</option>${db.toptancilar.map(t=>`<option value="${t.id}" ${((g?.tid||pre?.tid)===t.id)?'selected':''}>${esc(t.ad)}</option>`).join('')}</select></div>
    <label style="margin-top:8px">Açıklama (not…)</label><input id="ga" value="${esc(g?.aciklama||'')}" style="text-align:left;font-size:16px;margin:0">
@@ -842,7 +845,7 @@ function tDetay(t){
    ${ev.map(e=>`<tr ondblclick="${e.k==='m'?`malDialog('${e.id}')`:e.k==='i'?`iadeDialog('${e.id}')`:`giderDialog('${e.id}')`}" title="Değiştirmek için çift tıklayın"><td>${gunLbl(e.gun)}</td><td class="r">${f(e.gelen)}</td><td class="r">${e.iade?(e.bek?`<span style="color:#ff7b7b;font-weight:800">${TL(e.iade)} ⚠</span>`:'−'+TL(e.iade)):''}</td><td class="r">${TL(e.onceki)}</td><td class="r">${TL(e.toplam)}</td><td class="r od">${f(e.odeme)}</td><td>${esc(e.sek||'')}</td><td class="r net">${TL(e.kalan)}</td><td>${esc(e.not)}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">Henüz kayıt yok.</td></tr>'}</tbody></table></div>
    ${db.siparisler.filter(x=>x.tid===t.id).length?`<div class="muted" style="margin:6px 0">Son siparişler: ${[...db.siparisler.filter(x=>x.tid===t.id)].sort((a,b)=>a.gun<b.gun?1:-1).slice(0,5).map(x=>`${gunLbl(x.gun)}${x.tutar?' — '+TL(x.tutar):''}`).join(' · ')}</div>`:''}
    ${urunKart(t)}</div>`}
-const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ABDULLAH ORAL','ÖMER HOCA','COLA','TEKEL','BEBETO','DIMS','ERKLI','ETI','FRIGO','GANTEP','GOKFRST','HEDEF','OZMO','PAM','REDBUL','SAKP','SUCUK','ULKER','WEST OSMANLI DAĞITIM','ALGİDA','AYAZ YUMURTA','ORGANİK YUMURTA'];
+const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ÖMER HOCA','COLA','TEKEL','BEBETO','DIMS','ERKLI','ETI','FRIGO','GANTEP','GOKFRST','HEDEF','OZMO','PAM','REDBUL','SAKP','SUCUK','ULKER','WEST OSMANLI DAĞITIM','ALGİDA','AYAZ YUMURTA','ORGANİK YUMURTA'];
 const PAZARTESI=[['MALBRO'],['YUNTDAĞ-ÇAMÖNÜ'],['SÜTAŞ-ALTANLAR GIDA'],['NESTLE','NESTL'],['STARTOS'],['DANONE-HİMMET ALTAN'],['PINAR','PNAR'],['ZÜMRÜTCAN ÇEREZ'],['EKMEK'],['LEZİTA-ÖZBEK MNS','LEZİTA-ÖZBEK'],['İÇİM'],['COLA'],['POŞET']];
 function hazirToptanci(){let n=0,g=0;const low=x=>x.toLowerCase();const mkT=ad=>({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ad,yetkili:'',tel:'',not:'',gunler:[]});
   HAZIR.forEach(ad=>{if(db.toptancilar.some(t=>low(t.ad)===low(ad)))return;
