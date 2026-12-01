@@ -325,7 +325,7 @@ async function init(){padBuild();document.body.style.zoom=ZOOM;
     try{await syncAll()}catch(e){setConn(false)}
     DESK.onChanged(async()=>{try{if(await syncAll())refreshUI()}catch(e){setConn(false)}})}
   else initStamp();
-  temizTop();adDuzelt();haftaEk();render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
+  temizTop();adDuzelt();haftaEk();tidEk();render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
 const hhmm=d=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
 async function kaydet(){save();if(!lastSave)return;
@@ -574,6 +574,7 @@ function urun(){
    <div style="flex:2"><label>Ürün adı *</label><input name="ad" required value="${esc(e.ad)}"></div>
    <div><label>Kategori (ÖKC bölümü)</label><select name="kat">${KATS.map(k=>`<option ${e.kat===k?'selected':''}>${k}</option>`).join('')}</select></div>
    <div><label>Barkod</label><div style="display:flex;gap:4px"><input name="barkod" value="${esc(e.barkod)}" onkeydown="if(event.key==='Enter'){event.preventDefault();barkodTani(this.value)}" onchange="barkodTani(this.value)"><button type="button" class="s" title="Barkodsuz ürün için iç barkod üret" onclick="this.form.barkod.value=genBarkod()">Üret</button></div></div>
+   <div><label>Toptancı</label><select name="tid"><option value="">—</option>${[...db.toptancilar].sort((a,b)=>a.ad.localeCompare(b.ad,'tr')).map(t=>`<option value="${t.id}" ${e.tid===t.id?'selected':''}>${esc(t.ad)}</option>`).join('')}</select></div>
    <div><label>Alış ₺</label><input name="alis" type="number" step="0.01" min="0" value="${e.alis??''}"></div>
    <div><label>Birim</label><select name="birim"><option ${e.birim!=='KG'?'selected':''}>ADET</option><option ${e.birim==='KG'?'selected':''}>KG</option></select></div>
    <div><label>KDV %</label><select name="kdv">${[1,10,20].map(k=>`<option ${(e.kdv??10)===k?'selected':''}>${k}</option>`).join('')}</select></div>
@@ -585,19 +586,19 @@ function urun(){
      <span class="muted">Grup:</span><select name="grup" style="width:auto">${gruplar().map(g=>`<option ${(e.grup||'HIZLI SATIŞ')===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
    <div><button class="b">${editId?'Kaydet':'Ekle'}</button> ${editId?'<button type="button" class="s" onclick="editId=null;urun()">İptal</button>':''}</div>
   </form></div>
-  <div class="card"><input id="ara" placeholder="Ürün ara…" oninput="listProducts()"><div id="pl" style="margin-top:8px"></div></div>`;
+  <div class="card"><div class="row"><div style="flex:2"><input id="ara" placeholder="Ürün ara…" oninput="listProducts()" style="margin:0"></div><div><select id="aratp" onchange="listProducts()" style="margin:0"><option value="">Bütün toptancılar</option>${[...db.toptancilar].sort((a,b)=>a.ad.localeCompare(b.ad,'tr')).map(t=>`<option value="${t.id}">${esc(t.ad)}</option>`).join('')}</select></div></div><div id="pl" style="margin-top:8px"></div></div>`;
   $('#f').onsubmit=ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(ev.target));
     const bk=d.barkod.trim();
     if(bk&&db.products.some(p=>p.barkod===bk&&p.id!==editId)){alert('Bu barkod başka bir üründe kayıtlı.');return}
-    const o={ad:d.ad.trim(),kat:d.kat,barkod:bk,alis:num(d.alis)||0,fiyat:num(d.fiyat)||0,stok:num(d.stok||0)||0,kritik:num(d.kritik||0)||0,birim:d.birim,kdv:+d.kdv,hizli:!!d.hizli,grup:d.grup,elle:!!d.elle};
+    const o={ad:d.ad.trim(),kat:d.kat,barkod:bk,alis:num(d.alis)||0,fiyat:num(d.fiyat)||0,stok:num(d.stok||0)||0,kritik:num(d.kritik||0)||0,birim:d.birim,kdv:+d.kdv,hizli:!!d.hizli,grup:d.grup,elle:!!d.elle,tid:d.tid||''};
     if(editId)Object.assign(find(editId),o);else db.products.push({id:Date.now()+Math.floor(Math.random()*1000),...o});
     editId=null;save();urun()};
   listProducts();
 }
-function listProducts(){const v=($('#ara')?.value||'').toLowerCase();
-  const l=db.products.filter(p=>p.ad.toLowerCase().includes(v)||(p.barkod||'').includes(v)).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));
-  $('#pl').innerHTML=l.length?`<table><tr><th>Ürün</th><th>Kategori</th><th>Barkod</th><th class="r">Alış</th><th class="r">Satış</th><th class="r">Stok</th><th></th></tr>`+
-   l.map(p=>`<tr ondblclick="editId=${p.id};urun();scrollTo(0,0)" title="Değiştirmek için çift tıklayın"><td>${p.foto?`<img src="${p.foto}" style="height:26px;width:26px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">`:''}${esc(p.ad)}</td><td>${esc(p.kat||'-')}</td><td>${esc(p.barkod)}</td><td class="r">${TL(p.alis)}</td><td class="r">${TL(p.fiyat)}</td>
+function listProducts(){const v=norm($('#ara')?.value||'');
+  const tf=$('#aratp')?.value||'';const l=db.products.filter(p=>(norm(p.ad).includes(v)||(p.barkod||'').includes(v))&&(!tf||tUrunleri(tFind(tf)).some(x=>x.p&&x.p.id===p.id))).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));
+  $('#pl').innerHTML=l.length?`<table><tr><th>Ürün</th><th>Toptancı</th><th>Kategori</th><th>Barkod</th><th class="r">Alış</th><th class="r">Satış</th><th class="r">Stok</th><th></th></tr>`+
+   l.map(p=>`<tr ondblclick="editId=${p.id};urun();scrollTo(0,0)" title="Değiştirmek için çift tıklayın"><td>${p.foto?`<img src="${p.foto}" style="height:26px;width:26px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">`:''}${esc(p.ad)}</td><td>${esc(toptAd(p.tid)||'')}</td><td>${esc(p.kat||'-')}</td><td>${esc(p.barkod)}</td><td class="r">${TL(p.alis)}</td><td class="r">${TL(p.fiyat)}</td>
    <td class="r">${p.stok<=p.kritik?`<span class="tag">${p.stok}</span>`:p.stok}</td>
    <td class="r"><button class="s" onclick="satisDialog(${p.id})">💲 Satış belirle</button> <button class="s" onclick="editId=${p.id};urun();scrollTo(0,0)">Düzenle</button> <button class="s d" onclick="delP(${p.id})">Sil</button></td></tr>`).join('')+'</table>':'<p class="muted">Ürün yok. Yukarıdan ekleyin.</p>'}
 function barkodTani(v){v=String(v||'').trim();if(!v)return;const o=db.products.find(x=>x.barkod===v);if(!o)return;
@@ -874,7 +875,7 @@ function toptanci(){
     <div class="total" style="font-size:20px">TOPLAM BORÇ ${TL(tot)}</div>
     <div class="noprint" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="b" onclick="toptDialog()">➕ Yeni toptancı</button><button class="s" onclick="hazirToptanci()">Excel listemdekileri ekle</button></div>
     <details class="noprint" style="margin-top:8px"><summary class="muted" style="cursor:pointer">Defter içe aktar (CSV)</summary><label style="margin-top:6px">Toptancı;Yetkili;Telefon;Tarih;Gelen;Ödeme;Not</label><input type="file" accept=".csv,.txt" onchange="defterIce(this.files[0])"></details></div>
-   <div>${t?tDetay(t):'<div class="card"><p class="muted">Soldan bir toptancı seçin veya ekleyin.</p></div>'}</div></div>`}
+   <div>${t?tDetay(t):'<div class="card"><p class="muted">Soldan bir toptancı seçin veya ekleyin.</p></div>'}</div></div>`;if(t)tumUrunListe(t.id)}
 function odenmemis(tid){const q=[];let kredi=0;
   defter(tid).forEach(e=>{
     if(e.k==='m'){const h={gun:e.gun,not:e.not,tutar:e.gelen,kalan:e.gelen};const d=Math.min(h.kalan,kredi);h.kalan-=d;kredi-=d;if(h.kalan>0.005)q.push(h)}
@@ -905,6 +906,7 @@ function tDetay(t){
    ${od.length?`<table><tr><th>Tarih</th><th class="r">Tutar</th><th>Ödeme şekli</th><th>Açıklama</th></tr>${od.map(g=>`<tr ondblclick="giderDialog('${g.id}')" title="Değiştirmek için çift tıklayın"><td>${gunLbl(g.gun)}</td><td class="r"><b>${TL(g.tutar)}</b></td><td>${esc(g.sek||'')}</td><td>${esc(g.aciklama||'')}${g.defter?' <span class="tag">geçmiş kayıt</span>':''}</td></tr>`).join('')}</table><div class="total" style="font-size:20px">TOPLAM ÖDENEN ${TL(od.reduce((s,g)=>s+g.tutar,0))}</div>`:'<p class="muted" style="margin:0">Henüz ödeme yok.</p>'}</div>
   <div class="card"><h3 style="margin:0 0 6px">🛒 Bu toptancıdan alınan ürünler</h3>
    ${ur.l.length||ur.elle?`<table><tr><th>Ürün</th><th class="r">Toplam adet</th><th class="r">Toplam tutar</th><th>Son alış</th></tr>${ur.l.map(r=>`<tr><td>${esc(r.ad)}</td><td class="r">${+r.adet.toFixed(3)}</td><td class="r">${TL(r.tutar)}</td><td>${gunLbl(r.son)}</td></tr>`).join('')}${ur.elle?`<tr><td class="muted">Ürün yazılmadan, tutar olarak girilen mal (${ur.elleN} kayıt)</td><td class="r">—</td><td class="r">${TL(ur.elle)}</td><td></td></tr>`:''}</table>`:'<p class="muted" style="margin:0">Henüz ürün kaydı yok. “Mal geldi” ile adet yazarak ürünleri kaydedin.</p>'}</div>
+  ${tumUrunKart(t)}
   <div class="card">${db.siparisler.filter(x=>x.tid===t.id).length?`<div class="muted" style="margin:0 0 6px">Son siparişler: ${[...db.siparisler.filter(x=>x.tid===t.id)].sort((a,b)=>a.gun<b.gun?1:-1).slice(0,5).map(x=>`${gunLbl(x.gun)}${x.tutar?' — '+TL(x.tutar):''}`).join(' · ')}</div>`:''}${urunKart(t)}</div>`}
 const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ÖMER HOCA','COLA','TEKEL','BEBETO','FRIGO','GANTEP','GOKFRST','SUCUK','WEST OSMANLI DAĞITIM','ALGİDA','AYAZ YUMURTA','ORGANİK YUMURTA'];
 const HAFTA={1:[['MALBRO'],['YUNTDAĞ-ÇAMÖNÜ'],['SÜTAŞ-ALTANLAR GIDA'],['NESTLE','NESTL'],['STARTOS'],['DANONE-HİMMET ALTAN'],['PINAR','PNAR'],['ZÜMRÜTCAN ÇEREZ'],['EKMEK'],['LEZİTA-ÖZBEK MNS','LEZİTA-ÖZBEK','LEZİTA'],['İÇİM'],['COLA'],['POŞET']],
@@ -1247,7 +1249,7 @@ function faturaIsle(L){
   if(!confirm(`${L.length} fatura satırı: ${L.length-yeni} mevcut ürünün stoğuna eklenecek, ${yeni} yeni ürün oluşturulacak.\nMevcut satış fiyatlarına DOKUNULMAZ; yeni geliş fiyatına göre karşılaştırılıp listelenir. Devam?`))return;
   const top={},sat=[];let tn='',gun0=null;
   L.forEach(x=>{let p=bul(x),isNew=false;if(p&&!p.barkod&&x.bk)p.barkod=x.bk;if(!p){const kat=KATS.find(k=>norm(k)===norm(x.kat))||'TEMEL GIDA';p={id:Date.now()+Math.floor(Math.random()*1e6),ad:x.ad,kat,birim:/kg/i.test(x.birim)?'KG':'ADET',kdv:isNaN(x.kdv)?10:x.kdv,alis:0,fiyat:0,stok:0,kritik:5,hizli:false,barkod:x.bk||''};db.products.push(p);isNew=true}
-    if(!p.barkod&&x.bk)p.barkod=x.bk;const eski=p.fiyat||0;p.stok=+(p.stok+x.adet).toFixed(3);if(x.alis>0)p.alis=x.alis;
+    if(!p.barkod&&x.bk)p.barkod=x.bk;if(x.top&&!p.tid){const tt=db.toptancilar.find(z=>z.ad.toLowerCase()===x.top.toLowerCase());if(tt)p.tid=tt.id}const eski=p.fiyat||0;p.stok=+(p.stok+x.adet).toFixed(3);if(x.alis>0)p.alis=x.alis;
     const m=marj(p.kat),oner=(p.alis>0&&m>0)?satisOner(p.alis,m):0;
     if(x.satis>0)p.fiyat=x.satis;else if((isNew||!(eski>0))&&oner>0)p.fiyat=oner;
     sat.push({pid:p.id,ad:p.ad,adet:x.adet,alis:p.alis,oner,eski,yeni:isNew||!(eski>0)});
@@ -1258,6 +1260,37 @@ function faturaIsle(L){
   const fa={id:'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tarih:new Date().toISOString(),gun:gun0||today(),top:tn,kul:me()?.ad,satirlar:sat};db.faturalar.push(fa);
   save();toast(`✔ Fatura stoğa girildi: ${L.length} satır${defter?`, ${defter} toptancı defterine yazıldı`:''}`);refreshUI();faturaDetay(fa.id)}
 
+
+
+/* ---------- toptancının bütün ürünleri ---------- */
+function tUrunleri(t){if(!t)return[];const m=new Map(),ekle=(p,k)=>{if(p&&!m.has(p.id))m.set(p.id,{p,k})};
+  db.products.forEach(p=>{if(p.tid===t.id)ekle(p,'atandı')});
+  (t.urunler||[]).forEach(u=>{if(u.pid)ekle(find(u.pid),'liste')});
+  const adlar=new Set();db.mallar.filter(x=>x.tid===t.id).forEach(x=>(x.kalemler||[]).forEach(k=>adlar.add(String(k.ad).toLowerCase())));
+  if(adlar.size)db.products.forEach(p=>{if(adlar.has(p.ad.toLowerCase()))ekle(p,'alındı')});
+  return[...m.values()].sort((a,b)=>a.p.ad.localeCompare(b.p.ad,'tr'))}
+function tumUrunKart(t){const L=tUrunleri(t),ek=(t.urunler||[]).filter(u=>!u.pid);
+  return `<div class="card noprint"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">🔎 ${esc(t.ad)} — bütün ürünleri (${L.length+ek.length})</h3><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="b" onclick="tAta('${t.id}')">➕ Ürünlerden ata</button><button class="s" onclick="yeniUrunDialog('${t.id}');setTimeout(yuGetir,80)">📦 Hepsini mal girişine getir</button></span></div>
+   <input id="tuA" placeholder="Bu toptancının ürünlerinde ara (ad veya barkod)…" oninput="tumUrunListe('${t.id}')" style="margin:8px 0 0"><div id="tuL" style="margin-top:8px"></div></div>`}
+function tumUrunListe(tid){const t=tFind(tid),v=norm($('#tuA')?.value||''),e=$('#tuL');if(!t||!e)return;
+  const L=tUrunleri(t).filter(x=>norm(x.p.ad).includes(v)||(x.p.barkod||'').includes(v)),ek=(t.urunler||[]).filter(u=>!u.pid&&(norm(u.ad).includes(v)||(u.barkod||'').includes(v)));
+  e.innerHTML=L.length||ek.length?`<table><tr><th>Ürün</th><th>Barkod</th><th class="r">Stok</th><th class="r">Alış ₺</th><th class="r">Satış ₺</th><th></th></tr>${L.map(({p,k})=>`<tr ondblclick="editId=${p.id};go('urun');scrollTo(0,0)" title="Değiştirmek için çift tıklayın"><td>${esc(p.ad)} ${k!=='atandı'?`<span class="tag" style="font-size:10px">${k}</span>`:''}</td><td>${esc(p.barkod||'')}</td><td class="r">${p.stok<=p.kritik?`<span class="tag">${p.stok}</span>`:p.stok}</td><td class="r">${TL(p.alis)}</td><td class="r"><b>${TL(p.fiyat)}</b></td><td class="r">${p.tid===t.id?`<button class="s d" title="Bu toptancıdan çıkar" onclick="tAtaTek('${t.id}',${p.id},0)">✕</button>`:`<button class="s" onclick="tAtaTek('${t.id}',${p.id},1)">Ata</button>`}</td></tr>`).join('')}${ek.map(u=>`<tr><td>${esc(u.ad)} <span class="tag" style="font-size:10px">toptancı listesi</span></td><td>${esc(u.barkod||'')}</td><td class="r">—</td><td class="r">${TL(u.fiyat||0)}</td><td class="r">${u.satis>0?TL(u.satis):'—'}</td><td></td></tr>`).join('')}</table>`:'<p class="muted" style="margin:0">Bu toptancıya bağlı ürün yok. “➕ Ürünlerden ata” ile ürünleri seçin; mal girişi yaptıkça kendiliğinden de eklenir.</p>'}
+function tAtaTek(tid,pid,a){const p=find(pid);if(!p)return;p.tid=a?tid:'';save();toast(a?`✔ ${p.ad} → ${toptAd(tid)}`:`✔ ${p.ad} toptancıdan çıkarıldı`);tumUrunListe(tid)}
+function tAta(tid){const t=tFind(tid);if(!t)return;const d=$('#dlg');d.style.display='flex';
+  d.innerHTML=`<div class="lbox" style="text-align:left;max-width:760px;width:94vw;max-height:92vh;overflow:auto"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0">➕ ${esc(t.ad)} ürünlerini seçin</h3><button class="b" onclick="closeDlg();toptanci()">✔ Bitti</button></div>
+   <input id="taA" placeholder="Ürün ara… (ör. süt, yoğurt, barkod)" oninput="tAtaListe('${tid}')" style="margin:0 0 8px"><div id="taL"></div></div>`;tAtaListe(tid);setTimeout(()=>$('#taA')?.focus(),40)}
+function tAtaListe(tid){const v=norm($('#taA')?.value||''),e=$('#taL');if(!e)return;
+  const L=db.products.filter(p=>norm(p.ad).includes(v)||(p.barkod||'').includes(v)).sort((a,b)=>(b.tid===tid)-(a.tid===tid)||a.ad.localeCompare(b.ad,'tr'));
+  e.innerHTML=(L.length?`<table>${L.slice(0,300).map(p=>`<tr><td style="width:34px"><input type="checkbox" style="width:auto" ${p.tid===tid?'checked':''} onchange="find(${p.id}).tid=this.checked?'${tid}':'';save()"></td><td>${esc(p.ad)}</td><td class="muted">${p.tid&&p.tid!==tid?esc(toptAd(p.tid)):''}</td><td class="r">${TL(p.fiyat)}</td></tr>`).join('')}</table>${L.length>300?`<div class="muted">İlk 300 ürün gösteriliyor, aramayı daraltın.</div>`:''}`:'<p class="muted">Ürün bulunamadı. Önce Ürünler sekmesinden ya da “YENİ ÜRÜN GELDİ” ile ürünü ekleyin.</p>')}
+function yuGetir(){const t=tFind($('#yuT')?.value);if(!t)return alert('Önce yukarıdan toptancıyı seçin.');
+  const L=tUrunleri(t);if(!L.length)return alert(`${t.ad} için kayıtlı ürün yok. Ürünler sekmesinden toptancı atayın ya da “Bu toptancının bütün ürünleri” kartından ürün ekleyin.`);
+  const var_=new Set([...document.querySelectorAll('#yuR .ya')].map(i=>i.value.trim().toLowerCase()));
+  document.querySelectorAll('#yuR tr').forEach(tr=>{if(!tr.querySelector('.ya').value&&!tr.querySelector('.yb').value)tr.remove()});
+  L.forEach(({p})=>{if(!var_.has(p.ad.toLowerCase()))yuYeni(0,{bk:p.barkod,ad:p.ad,alis:p.alis||'',kat:p.kat})});
+  document.querySelectorAll('#yuR .ya').forEach(i=>yuAd(i));const f=document.querySelector('#yuR .yn');if(f)f.focus();toast(`📋 ${L.length} ürün getirildi — gelenlerin adedini yazın, gelmeyenleri boş bırakın`)}
+function tidEk(){if(db.ayarlar.find(x=>x.id==='tid_ek1'))return;let n=0;
+  db.toptancilar.forEach(t=>{const kw=norm(t.ad.split(/[-–]/)[0]);if(kw.length<5)return;db.products.forEach(p=>{if(!p.tid&&norm(p.ad).includes(kw)){p.tid=t.id;n++}})});
+  db.ayarlar.push({id:'tid_ek1',v:1});save();if(n)setTimeout(()=>toast(`✔ ${n} ürün adından toptancısına bağlandı (yanlış olanı Ürünler sekmesinden değiştirebilirsiniz)`),2600)}
 
 /* ---------- YENİ ÜRÜN GELDİ (fatura + barkod ile giriş) ---------- */
 let yuSatir=0;
@@ -1273,7 +1306,7 @@ function yeniUrunDialog(tid){const d=$('#dlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left;max-width:1250px;width:96vw;max-height:95vh;overflow:auto"><div style="display:flex;justify-content:flex-start;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0">📦 YENİ ÜRÜN GELDİ</h3><span><button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="yuKaydet()">✔ Stoğa gir</button></span></div>
    <div class="row"><div><label>Toptancı</label><select id="yuT" style="margin:0"><option value="">— seçin (isteğe bağlı) —</option>${L.map(t=>`<option value="${t.id}" ${t.id===tid?'selected':''}>${esc(t.ad)}</option>`).join('')}</select></div>
     <div><label>Fatura tarihi</label><input id="yuD" type="date" value="${today()}" style="margin:0"></div>
-    <div style="flex:2"><label>🧾 Fatura fotoğrafı (yanda görünür, bakarak girersiniz)</label><input type="file" accept="image/*" onchange="yuFoto(this.files[0])"></div></div>
+    <div style="flex:2"><label>🧾 Fatura fotoğrafı (yanda görünür, bakarak girersiniz)</label><input type="file" accept="image/*" onchange="yuFoto(this.files[0])"></div><div><button class="s" style="margin-top:18px" onclick="yuGetir()" title="Seçili toptancının tüm ürünlerini satır satır getirir; gelenlere adet yazın">📋 Bu toptancının ürünlerini getir</button></div></div>
    <div style="display:flex;gap:12px;margin-top:8px;align-items:flex-start;flex-wrap:wrap">
     <div id="yuF" style="display:none;flex:1 1 280px;max-width:380px;border:1px solid var(--bd);border-radius:8px;padding:6px"><div style="display:flex;gap:6px;margin-bottom:6px;align-items:center"><span class="muted" style="font-size:12px">Yakınlaştır</span><input type="range" min="40" max="300" value="100" oninput="$('#yuI').style.width=this.value+'%'" style="margin:0"><button class="s" onclick="yuDon()">⟳ Çevir</button></div><div style="max-height:62vh;overflow:auto"><img id="yuI" style="width:100%;display:block"></div></div>
     <div style="flex:3 1 560px;min-width:0"><label>Barkod okutun (Enter) — ürün otomatik gelir, adedi yazın</label><input id="yuB" placeholder="barkod okuyucuyu buraya doğrultun" onkeydown="if(event.key==='Enter'){event.preventDefault();yuTara(this.value);this.value=''}" style="margin:0 0 8px;font-size:17px">
@@ -1303,10 +1336,10 @@ function yuAd(inp){const tr=inp.closest('tr'),p=db.products.find(x=>x.ad.toLower
   yuTop()}
 function yuTop(){let t=0,n=0;document.querySelectorAll('#yuR tr').forEach(tr=>{const a=num(tr.querySelector('.yn').value)||0,f=num(tr.querySelector('.yf').value)||0;tr.querySelector('.yt').textContent=a&&f?TL(a*f):'—';t+=a*f;if(a)n++});const e=$('#yuTop');if(e)e.textContent=`${n} kalem · TOPLAM ${TL(t)}`}
 function yuKaydet(){const L=[];let eks=0;
-  document.querySelectorAll('#yuR tr').forEach(tr=>{const g=c=>tr.querySelector(c).value.trim(),ad=g('.ya'),adet=num(g('.yn'));if(!ad&&!adet)return;if(!ad||!(adet>0)){eks++;return}
+  document.querySelectorAll('#yuR tr').forEach(tr=>{const g=c=>tr.querySelector(c).value.trim(),ad=g('.ya'),adet=num(g('.yn'));if(!(adet>0))return;if(!ad){eks++;return}
     L.push({ad,bk:g('.yb'),adet,alis:num(g('.yf'))||0,satis:num(g('.ys'))||0,kat:g('.yk'),birim:'',kdv:NaN,top:'',tarih:null,not:''})});
-  if(!L.length)return alert('Eklenecek satır yok: ürün adı ve adedi yazın.');
-  if(eks&&!confirm(`${eks} satırda ürün adı ya da adet eksik, bu satırlar atlanacak. Devam?`))return;
+  if(!L.length)return alert('Eklenecek satır yok: gelen ürünlerin adedini yazın.');
+  if(eks&&!confirm(`${eks} satırda ürün adı eksik, bu satırlar atlanacak. Devam?`))return;
   const t=db.toptancilar.find(x=>x.id===$('#yuT').value),gun=$('#yuD').value||today();
   L.forEach(x=>{x.top=t?t.ad:'';x.tarih=gun});
   closeDlg();faturaIsle(L)}

@@ -152,3 +152,5 @@ SEPETTE GERİ AL: Sepet kartındaki "↶ GERİ AL" düğmesi (veya Ctrl+Z) son i
 [Excel günleri] Salı: ÖMER HOCA, Çarşamba ve Perşembe: TEKEL eklendi. "Bugün hangi toptancı gelecek" listesi GÜNLÜK Excel sayfalarına göre dolar.
 
 [Toptancılar] Üstte gün gün "X gelecek" tablosu (➕ gün ekle / ✕ çıkar), altta A-Z renkli liste. 📦 YENİ ÜRÜN GELDİ: fatura fotoğrafı yanda görünür, barkod okutarak/yazarak ürün girilir; stoğa + toptancı defterine işlenir.
+
+[Toptancı ürünleri] Her toptancıda "🔎 bütün ürünleri" kartı (arama, ürünlerden ata, hepsini mal girişine getir). Ürün formunda Toptancı alanı, Ürünler listesinde toptancıya göre filtre. İlk açılışta ürünler adından toptancısına bağlanır (ör. SÜTAŞ ...).
