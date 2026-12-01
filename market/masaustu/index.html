@@ -927,11 +927,11 @@ function iadeKaydet(id,tid){const t=tFind(tid),tutar=num($('#it').value);if(!(tu
 function iadeSil(id){if(!confirm('Bu iade kaydı silinsin mi?'))return;db.iadeler=db.iadeler.filter(x=>x.id!==id);save();closeDlg();refreshUI()}
 
 /* ---- sigara tuşları ---- */
-const SIGARA=['WİNSTON DARK BLUE','MALBRO TOUCH BLUE','UZUN PARLIAMENT'];
+const SIGARA=['WİNSTON DARK BLUE','MALBRO TOUCH BLUE','UZUN PARLIAMENT'],SIGARA_FIYAT=[120,125,130]; // JTI 23.11.2026, Philip Morris 13.08.2026 fiyat listeleri
 function sigaraDialog(){const d=$('#dlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left;max-width:660px"><h3 style="margin:0 0 6px">🚬 Sigara tuşları (ana ekranda hızlı satış)</h3><p class="muted" style="margin:0 0 6px">Fiyatı ve stok adedini yazın. Kasada kutuya basınca sepete eklenir, KAYDET'te cirosuna eklenir ve stoktan düşer.</p>
    <table><tr><th>Ürün</th><th class="r">Satış ₺</th><th class="r">Alış ₺</th><th class="r">Stok adedi</th></tr>
-   ${SIGARA.map((ad,i)=>{const p=db.products.find(x=>x.ad.toLowerCase()===ad.toLowerCase());return `<tr><td><b>${esc(ad)}</b></td><td class="r"><input class="pr sg_s" data-i="${i}" type="number" step="0.01" min="0" value="${p?p.fiyat:''}"></td><td class="r"><input class="pr sg_a" data-i="${i}" type="number" step="0.01" min="0" value="${p?p.alis||'':''}"></td><td class="r"><input class="pr sg_k" data-i="${i}" type="number" step="any" min="0" value="${p?p.stok:''}"></td></tr>`}).join('')}</table>
+   ${SIGARA.map((ad,i)=>{const p=db.products.find(x=>x.ad.toLowerCase()===ad.toLowerCase());return `<tr><td><b>${esc(ad)}</b></td><td class="r"><input class="pr sg_s" data-i="${i}" type="number" step="0.01" min="0" value="${p&&p.fiyat?p.fiyat:SIGARA_FIYAT[i]}"></td><td class="r"><input class="pr sg_a" data-i="${i}" type="number" step="0.01" min="0" value="${p?p.alis||'':''}"></td><td class="r"><input class="pr sg_k" data-i="${i}" type="number" step="any" min="0" value="${p?p.stok:''}"></td></tr>`}).join('')}</table>
    <p style="text-align:right;margin:14px 0 0"><button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="sigaraKaydet()">Kaydet</button></p></div>`;
   setTimeout(()=>document.querySelector('#dlg .sg_s')?.focus(),50)}
 function sigaraKaydet(){SIGARA.forEach((ad,i)=>{const g=c=>num(document.querySelector(`#dlg .${c}[data-i="${i}"]`).value);const sf=g('sg_s'),al=g('sg_a'),sk=g('sg_k');
