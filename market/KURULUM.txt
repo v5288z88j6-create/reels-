@@ -139,3 +139,7 @@ YETKİLİ KİŞİ ADI ve TELEFONU. Başlık kenarını sürükleyerek sütunlar 
 
 ANDROID (APK): indir/Marketim.apk — programın telefon/tablet sürümü (tek dosya, 70 KB). Veriler telefonda saklanır; "Kaydet"/CSV dosyaları İndirilenler/Marketim klasörüne kaydedilir ve paylaşma penceresi açılır (Drive/WhatsApp).
    Kurulum: APK'yı indirin, açın; "bilinmeyen kaynaklardan yükleme"ye izin verin; Play Protect uyarısı çıkarsa "Yine de yükle". Kaynak: market/android (build.sh ile yeniden derlenir; imza anahtarı marketim.keystore).
+
+GÜN SONU: NAKİT ÖDENENLER GELİRE EKLENİR
+   - Gün içinde NAKİT ödenen tüm giderler (toptancı, benzin, poşet... ödeme şekli Nakit olanlar) toplanıp "Gün Sonunu Kaydet" ile TOPLAM GELİR'e otomatik eklenir (kasadan çıkan nakit sayımdan düştüğü için).
+     Net kâr değişmez (hem gelire eklenir hem gider sayılır). Aylık tabloda "NAKİT ÖDENEN" ve "TOPTANCIYA NAKİT" sütunları vardır. Kart/EFT ödemeler eklenmez.
