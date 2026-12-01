@@ -440,7 +440,12 @@ function urunFotoKaydet(id){const p=id?find(id):null;const ad=$('#fa').value.tri
   save();closeDlg();toast(p?'✔ '+ad+' güncellendi':'✔ Buton eklendi: '+ad);refreshUI()}
 function butonKaldir(id){const p=find(id);if(!p)return;p.hizli=false;save();closeDlg();toast('Buton ekrandan kaldırıldı (ürün Ürünler listesinde duruyor)');refreshUI()}
 function urunTamSil(id){const p=find(id);if(!p||!confirm(`"${p.ad}" ürünü tamamen silinsin mi?`))return;db.products=db.products.filter(x=>x.id!==id);save();closeDlg();refreshUI()}
-function bsHizli(t,ad,kat,kdv){kat=kat||$('#bb').value;kdv=kdv??+$('#bv').value;const nm=ad||'Barkodsuz ('+kat+')';
+let undoSt=[];
+function snap(){undoSt.push(JSON.stringify(cart));if(undoSt.length>30)undoSt.shift()}
+function cartGeriAl(){if(!undoSt.length)return toast('Geri alınacak işlem yok');cart=JSON.parse(undoSt.pop());drawCart();toast('↶ Geri alındı')}
+function sepetTemizle(){if(!cart.length)return;if(!confirm('Sepet boşaltılsın mı? (Geri Al ile geri getirebilirsiniz)'))return;snap();cart=[];drawCart()}
+document.addEventListener('keydown',e=>{if(tab==='kasa'&&(e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='z'&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){e.preventDefault();cartGeriAl()}});
+function bsHizli(t,ad,kat,kdv){snap();kat=kat||$('#bb').value;kdv=kdv??+$('#bv').value;const nm=ad||'Barkodsuz ('+kat+')';
   const c=cart.find(x=>x.id===null&&x.ad===nm&&x.fiyat===t);if(c)c.adet=+(c.adet+1).toFixed(3);else cart.push({key:++cn,id:null,ad:nm,fiyat:t,alis:0,kat,kdv,birim:'ADET',adet:1});drawCart();toast('+ '+nm+' '+TL(t))}
 function barkodsuzDialog(){const d=$('#dlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 10px">Barkodsuz satış</h3>
@@ -494,15 +499,15 @@ function pick(id){const p=find(id);if(!p)return;showInfo(p);
 async function quick(id){const p=find(id);if(!p)return;let q=1;
   if(p.birim==='KG'){q=num((await askText(`${p.ad} kaç kg?`,'1'))||'');if(!(q>0))return}
   showInfo(p);addCart(id,q)}
-function addCart(id,q){const p=find(id);if(!p)return;
+function addCart(id,q){const p=find(id);if(!p)return;snap();
   const c=cart.find(c=>c.id===id);const n=(c?c.adet:0)+q;
   if(!iade&&n>p.stok)toast(`⚠ ${p.ad}: stok yetersiz (stok: ${p.stok}) — yine de eklendi`);
   if(c)c.adet=+n.toFixed(3);else cart.push({key:++cn,id,ad:p.ad,fiyat:p.fiyat,alis:p.alis||0,kat:p.kat||'DİĞER',kdv:p.kdv??10,birim:p.birim||'ADET',adet:q});
   const qe=$('#q');if(qe){qe.value='';$('#res').hidden=true;qe.focus()}drawCart()}
-function barkodsuz(){const t=num($('#bt').value);if(!(t>0))return alert('Tutar girin.');
+function barkodsuz(){const t=num($('#bt').value);if(!(t>0))return alert('Tutar girin.');snap();
   cart.push({key:++cn,id:null,ad:'Barkodsuz ('+$('#bb').value+')',fiyat:t,alis:0,kat:$('#bb').value,kdv:+$('#bv').value,birim:'ADET',adet:1});$('#bt').value='';drawCart()}
 document.addEventListener('keydown',e=>{if(tab!=='kasa')return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.length===1)$('#q')?.focus()});
-async function fiyatDegistir(key){const c=cart.find(c=>c.key===key);if(!c)return;const v=num(await askText(`${c.ad} — bu satış için birim fiyat ₺:`,String(c.fiyat)));if(!isNaN(v)&&v>=0){c.fiyat=v;drawCart()}}
+async function fiyatDegistir(key){const c=cart.find(c=>c.key===key);if(!c)return;const v=num(await askText(`${c.ad} — bu satış için birim fiyat ₺:`,String(c.fiyat)));if(!isNaN(v)&&v>=0){snap();c.fiyat=v;drawCart()}}
 function son5(){const el=$('#son5');if(!el)return;const l=[...db.sales].sort((a,b)=>a.tarih<b.tarih?1:-1).slice(0,5);
   el.innerHTML=l.length?`<table>${l.map(x=>{const n=x.items.length;return `<tr ondblclick="fisAc('${x.uid}')" title="Detay için çift tıklayın"><td>#${x.no}${x.iade?' ↩':''}</td><td>${new Date(x.tarih).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}</td>
    <td>${x.items.slice(0,2).map(i=>esc(i.ad)+' ×'+(+i.adet)).join(', ')}${n>2?` +${n-2}`:''}</td><td class="r"><b>${TL(x.toplam)}</b></td></tr>`}).join('')}</table>`:'<p class="muted">Henüz kayıt yok.</p>'}
@@ -529,11 +534,11 @@ function fisYazdir(uid){const s=db.sales.find(x=>x.uid===uid);if(!s)return;const
   <h3 style="text-align:center;margin:0">MARKET</h3><div style="text-align:center">${s.iade?'İADE FİŞİ':'FİŞ'} #${s.no}<br>${new Date(s.tarih).toLocaleString('tr-TR')}</div><hr>
   <table width="100%">${s.items.map(i=>`<tr><td colspan="2">${esc(i.ad)}</td></tr><tr><td>${+i.adet} x ${TL(i.fiyat)}</td><td class="r">${TL(i.adet*i.fiyat)}</td></tr>`).join('')}</table><hr>
   <b>TOPLAM <span style="float:right">${TL(s.toplam)}</span></b><br>Ödeme: ${esc(s.odeme)}<br>Kasiyer: ${esc(s.kul||'-')}<br><small>Mali değeri yoktur.</small><script>onload=()=>print()<\/script>`);w.document.close()}
-function setQty(key,v){const c=cart.find(c=>c.key===key);v=num(v);if(!(v>0))cart=cart.filter(c=>c.key!==key);else c.adet=v;drawCart()}
+function setQty(key,v){const c=cart.find(c=>c.key===key);if(!c)return;snap();v=num(v);if(!(v>0))cart=cart.filter(c=>c.key!==key);else c.adet=v;drawCart()}
 const cartTotal=()=>cart.reduce((s,c)=>s+c.adet*c.fiyat,0);
 function drawCart(){const el=$('#cart');if(!el)return;
   const held=(db.held||[]);
-  let h=`<button class="s ${iade?'iade d':''}" onclick="iade=!iade;drawCart()">${iade?'↩ İADE MODU AÇIK (kapatmak için tıkla)':'↩ İade'}</button> `;
+  let h=`<button class="s ${iade?'iade d':''}" onclick="iade=!iade;drawCart()">${iade?'↩ İADE MODU AÇIK (kapatmak için tıkla)':'↩ İade'}</button> <button class="s" ${undoSt.length?'':'disabled'} style="${undoSt.length?'background:#35d0ff;color:#000;border:0;font-weight:800':'opacity:.5'}" onclick="cartGeriAl()" title="Ctrl+Z">↶ GERİ AL${undoSt.length?' ('+undoSt.length+')':''}</button> `;
   if(!cart.length)h+='<p class="muted">Sepet boş.</p>';
   else h+=`<table>${cart.map(c=>`<tr ondblclick="fiyatDegistir(${c.key})" title="Fiyatı değiştirmek için çift tıklayın"><td>${esc(c.ad)}<br><span class="muted">${TL(c.fiyat)} / ${c.birim} · KDV %${c.kdv}</span></td>
    <td style="width:90px"><input type="number" min="0" step="${c.birim==='KG'?'0.001':'1'}" value="${c.adet}" onchange="setQty(${c.key},this.value)"></td>
@@ -541,13 +546,13 @@ function drawCart(){const el=$('#cart');if(!el)return;
    <div class="total" style="${iade?'color:var(--dan)':''}">${iade?'−':''}${TL(cartTotal())}</div>
    <div class="row"><div><label>Ödeme</label><select id="odeme"><option>Nakit</option><option>Kart</option></select></div>
    <div><button class="b" style="width:100%" onclick="sell()">${iade?'💾 İADEYİ KAYDET':'💾 KAYDET'}</button></div></div>
-   <button class="s" style="margin-top:8px" onclick="hold()">⏸ Fişi Beklet</button> <button class="s" style="margin-top:8px" onclick="if(confirm('Sepet boşaltılsın mı?')){cart=[];drawCart()}">🧹 Temizle</button>`;
+   <button class="s" style="margin-top:8px" onclick="hold()">⏸ Fişi Beklet</button> <button class="s" style="margin-top:8px" onclick="sepetTemizle()">🧹 Temizle</button>`;
   if(held.length)h+=`<h4>Bekleyen fişler</h4>`+held.map((x,i)=>`<div class="row" style="margin-bottom:4px"><div>Fiş ${x.no} · ${x.lines.length} kalem · ${TL(x.lines.reduce((s,c)=>s+c.adet*c.fiyat,0))}</div><div style="flex:0"><button class="s" onclick="recall(${i})">Geri al</button></div></div>`).join('');
   el.innerHTML=h}
-function hold(){if(!cart.length)return;db.held=db.held||[];db.held.push({no:db.held.length?db.held[db.held.length-1].no+1:1,lines:cart});cart=[];save();drawCart()}
-function recall(i){if(cart.length)return alert('Önce mevcut sepeti tamamlayın veya bekletin.');cart=db.held.splice(i,1)[0].lines;save();drawCart()}
+function hold(){if(!cart.length)return;db.held=db.held||[];db.held.push({no:db.held.length?db.held[db.held.length-1].no+1:1,lines:cart});cart=[];undoSt=[];save();drawCart()}
+function recall(i){if(cart.length)return alert('Önce mevcut sepeti tamamlayın veya bekletin.');cart=db.held.splice(i,1)[0].lines;undoSt=[];save();drawCart()}
 function sell(){
-  if(!cart.length)return;
+  if(!cart.length)return;undoSt=[];
   const m=iade?-1:1;
   const items=cart.map(c=>({id:c.id,ad:c.ad,adet:c.adet*m,fiyat:c.fiyat,alis:c.alis,kat:c.kat,kdv:c.kdv,birim:c.birim}));
   items.forEach(i=>{const p=i.id&&find(i.id);if(p)p.stok=+Math.max(0,p.stok-i.adet).toFixed(3)});
