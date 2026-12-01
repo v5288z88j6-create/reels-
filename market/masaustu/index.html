@@ -675,7 +675,7 @@ const GUNLER=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','P
 const bugunNo=()=>(new Date().getDay()+6)%7+1;
 const gelenler=n=>[...db.toptancilar].filter(t=>(t.gunler||[]).includes(n)).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));
 function bugunKart(){const l=gelenler(bugunNo());
-  return `<div class="card noprint" style="margin-bottom:12px"><b style="color:var(--pri)">📅 Bugün (${GUNLER[bugunNo()-1]}) gelecek toptancılar:</b> ${l.length?l.map(t=>`<span class="tag ok" style="font-size:14px;margin:2px;cursor:pointer" onclick="tsel='${t.id}';go('toptanci')">${esc(t.ad)}${t.yetkili?' · '+esc(t.yetkili):''}</span>`).join(' '):'<span class="muted">Bugün gelmesi beklenen toptancı yok (Toptancılar sekmesinde “Geldiği günler” seçin).</span>'}</div>`}
+  return `<div class="card noprint" style="margin-bottom:12px"><b style="color:var(--pri)">📅 Bugün (${GUNLER[bugunNo()-1]}) gelecek toptancılar:</b> ${l.length?l.map(t=>`<span class="tag ok" style="font-size:14px;margin:2px;cursor:pointer" onclick="tsel='${t.id}';go('toptanci')">${H('h:'+today()+':geldi:'+t.id)?.durum==='geldi'?'✔ ':''}${esc(t.ad)}${t.yetkili?' · '+esc(t.yetkili):''}</span>`).join(' '):'<span class="muted">Bugün gelmesi beklenen toptancı yok (Toptancılar sekmesinde “Geldiği günler” seçin).</span>'}</div>`}
 function haftaKart(){const bn=bugunNo();
   return `<div class="card"><h3 style="margin:0 0 8px">📅 Haftalık program — hangi toptancı hangi gün gelecek</h3><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">${GUNLER.map((g,i)=>{const l=gelenler(i+1);
     return `<div style="border:2px solid ${i+1===bn?'var(--pri)':'var(--bd)'};border-radius:8px;padding:6px;background:${i+1===bn?'rgba(255,212,0,.12)':'transparent'}"><b style="color:var(--pri)">${g}${i+1===bn?' (bugün)':''}</b>${l.length?l.map(t=>`<div style="padding:2px 0;cursor:pointer" onclick="tsel='${t.id}';toptanci()">${esc(t.ad)}</div>`).join(''):'<div class="muted" style="font-size:12px">—</div>'}</div>`}).join('')}</div></div>`}
@@ -721,43 +721,47 @@ async function sipKaydetEl(tid){const v=await askText(`${toptAd(tid)} — verile
 const H=id=>db.hatir.find(x=>x.id===id);
 function hSet(id,o){let r=H(id);if(r)Object.assign(r,o);else{r={id,...o};db.hatir.push(r)}save();return r}
 const hmOf=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?(+m[1])*60+(+m[2]):null};
-const hDue=(r,now)=>!r||!(r.durum==='tamam'||r.durum==='bugunyok'||(r.until&&r.until>now));
+const hDue=(r,now)=>!r||!(r.durum==='tamam'||r.durum==='geldi'||r.durum==='bugunyok'||(r.until&&r.until>now));
 let hOpen=false;
-const hKapat=()=>{const d=$('#hdlg');d.style.display='none';d.innerHTML='';hOpen=false};
+const hKapat=()=>{const d=$('#hdlg');d.style.display='none';d.innerHTML='';hOpen=false;hSon=Date.now()};
 function hAttn(m){try{if(DESK&&DESK.attn)DESK.attn('Marketim',m)}catch(e){}}
+const HATIR_BASLA=11*60,HATIR_ARA=15*60*1000;let hSon=0;
 function hatirKontrol(){
   if(hOpen||!me())return;if($('#dlg').style.display==='flex'||$('#dlg2').style.display==='flex')return;
   const now=Date.now(),n=new Date(),gun=today(),hm=n.getHours()*60+n.getMinutes(),wd=bugunNo();
-  // 1) Tekel vb. sipariş hatırlatması (daha acil)
+  if(now-hSon<HATIR_ARA)return;   // bildirimler arasında en az 15 dakika
+  // 1) Sipariş hatırlatması (ör. TEKEL, Salı 11:00–14:00)
   for(const t of db.toptancilar){if(!(t.sipGun||[]).includes(wd))continue;
     const a=hmOf(t.sipSaat||'11:00'),b=hmOf(t.sipBitis||'14:00');if(a==null||b==null||hm<a||hm>=b)continue;
     if(db.siparisler.some(x=>x.tid===t.id&&x.gun===gun))continue;
     if(hDue(H('h:'+gun+':sip:'+t.id),now))return sipPopup(t)}
-  // 2) Sabah 10:00 — bugün gelecek toptancılar
+  // 2) Bugün gelecek toptancılar: 11:00'den başlar, her bildirim bir toptancı, 15 dk arayla
   const l=gelenler(wd);
-  if(l.length&&hm>=600){const id='h:'+gun+':sabah',r=H(id);
-    const bekleyen=l.filter(t=>H('h:'+gun+':geldi:'+t.id)?.durum!=='geldi');
-    if(!bekleyen.length){if(!r||r.durum!=='tamam')hSet(id,{tur:'sabah',gun,durum:'tamam'});return}
-    if(hDue(r,now))return sabahPopup(l)}}
-function sabahPopup(l){const gun=today();hOpen=true;const d=$('#hdlg');d.style.display='flex';
-  const row=t=>{const g=H('h:'+gun+':geldi:'+t.id)?.durum;return `<tr><td><b style="font-size:17px">${esc(t.ad)}</b><br><span class="muted">${esc(t.yetkili||'')} ${esc(t.tel||'')}</span></td><td class="r">${g==='geldi'?'<span class="tag ok">✔ Geldi</span>':`${g==='gelmedi'?'<span class="tag">⏳ henüz gelmedi</span> ':''}<button class="b" onclick="hGeldi('${t.id}',true)">✔ Geldi</button> <button class="s" onclick="hGeldi('${t.id}',false)">⏳ Henüz gelmedi</button>`}</td></tr>`};
-  d.innerHTML=`<div class="lbox" style="text-align:left;max-width:680px"><h2 style="margin:0 0 4px;color:var(--pri)">🔔 Bugün gelecek toptancılar</h2><div class="muted">${gunLbl(gun)} · saat ${hhmm(new Date())}</div>
-   <table style="margin-top:8px">${l.map(row).join('')}</table>
-   <p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="s" onclick="hSabah('yok')">🔕 Bugün bir daha hatırlatma</button><button class="s" onclick="hSabah('ertele')">⏰ 2 saat sonra hatırlat</button><button class="b" onclick="hSabah('tamam')">Tamam</button></p></div>`;
-  hAttn('Bugün gelecek toptancılar: '+l.map(t=>t.ad).join(', '))}
-function hGeldi(tid,v){const gun=today();hSet('h:'+gun+':geldi:'+tid,{tur:'geldi',tid,gun,durum:v?'geldi':'gelmedi'});
-  const l=gelenler(bugunNo());if(l.every(t=>H('h:'+gun+':geldi:'+t.id)?.durum==='geldi')){hSet('h:'+gun+':sabah',{tur:'sabah',gun,durum:'tamam'});hKapat();toast('✔ Bugün gelecek tüm toptancılar geldi');return}
-  sabahPopup(l)}
-function hSabah(a){const id='h:'+today()+':sabah';hSet(id,{tur:'sabah',gun:today(),durum:a==='tamam'?'tamam':a==='yok'?'bugunyok':'ertele',until:a==='ertele'?Date.now()+2*3600e3:undefined});hKapat();if(a==='ertele')toast('⏰ 2 saat sonra tekrar hatırlatılacak')}
+  for(let i=0;i<l.length;i++){const t=l[i];if(hm<HATIR_BASLA+15*i)continue;
+    if(hDue(H('h:'+gun+':geldi:'+t.id),now))return gelPopup(t,i,l.length)}}
+function gelPopup(t,i,toplam){const gun=today();hOpen=true;const d=$('#hdlg');d.style.display='flex';
+  d.innerHTML=`<div class="lbox" style="text-align:left;max-width:620px"><div class="muted">🔔 Bugün gelecek toptancı ${i+1}/${toplam} · ${gunLbl(gun)} · saat ${hhmm(new Date())}</div>
+   <h2 style="margin:6px 0 2px;color:var(--pri);font-size:28px">${esc(t.ad)}</h2><div class="muted">${esc(t.yetkili||'')} ${esc(t.tel||'')}</div>
+   <p style="margin:14px 0 6px;display:flex;gap:8px;flex-wrap:wrap"><button class="b" style="font-size:18px;padding:12px 22px" onclick="hGel('${t.id}','geldi')">✔ Geldi</button><button class="s" style="font-size:16px;padding:10px 16px" onclick="hGel('${t.id}','gelmedi')">⏳ Henüz gelmedi</button></p>
+   <div class="muted" style="margin-bottom:4px">Hatırlat:</div>
+   <p style="margin:0;display:flex;gap:8px;flex-wrap:wrap"><button class="s" onclick="hGel('${t.id}','1')">⏰ 1 saat sonra</button><button class="s" onclick="hGel('${t.id}','2')">⏰ 2 saat sonra</button><button class="s" onclick="hGel('${t.id}','4')">⏰ 4 saat sonra</button><button class="s" onclick="hGel('${t.id}','yok')">🔕 Bugün bir daha hatırlatma</button></p>
+   <p class="muted" style="margin:10px 0 0;font-size:12px">“Henüz gelmedi” seçilirse 30 dakika sonra tekrar sorulur. Sonraki toptancının bildirimi en az 15 dakika sonra gelir.</p></div>`;
+  hAttn(t.ad+' bugün gelecek — geldi mi?')}
+function hGel(tid,a){const gun=today(),id='h:'+gun+':geldi:'+tid,sa=3600e3;
+  if(a==='geldi'){hSet(id,{tur:'geldi',tid,gun,durum:'geldi',until:undefined});toast('✔ '+toptAd(tid)+' geldi')}
+  else if(a==='yok')hSet(id,{tur:'geldi',tid,gun,durum:'bugunyok',until:undefined});
+  else if(a==='gelmedi'){hSet(id,{tur:'geldi',tid,gun,durum:'gelmedi',until:Date.now()+30*60e3});toast('⏳ '+toptAd(tid)+' henüz gelmedi — 30 dk sonra tekrar sorulacak')}
+  else{hSet(id,{tur:'geldi',tid,gun,durum:'ertele',until:Date.now()+(+a)*sa});toast('⏰ '+a+' saat sonra tekrar hatırlatılacak')}
+  hKapat()}
 function sipPopup(t){const gun=today();hOpen=true;const d=$('#hdlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left;max-width:600px"><h2 style="margin:0 0 4px;color:var(--pri)">📞 ${esc(t.ad)} siparişi verildi mi?</h2><div class="muted">${gunLbl(gun)} · saat ${hhmm(new Date())} · ${esc(t.sipBitis||'14:00')}'e kadar hatırlatılır</div>
    <label style="margin-top:12px">Sipariş tutarı ₺ (boş bırakabilirsiniz)</label><input id="hst" type="number" step="0.01" min="0" style="font-size:22px;margin:0;text-align:left">
-   <p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="s" onclick="hSip('${t.id}','yok')">🔕 Bugün bir daha hatırlatma</button><button class="s" onclick="hSip('${t.id}','ertele')">⏰ 2 saat sonra hatırlat</button><button class="b" onclick="hSip('${t.id}','evet')">✔ Evet, sipariş verdim</button></p></div>`;
+   <p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="s" onclick="hSip('${t.id}','yok')">🔕 Bugün bir daha hatırlatma</button><button class="s" onclick="hSip('${t.id}','1')">⏰ 1 saat sonra</button><button class="s" onclick="hSip('${t.id}','2')">⏰ 2 saat sonra</button><button class="b" onclick="hSip('${t.id}','evet')">✔ Evet, sipariş verdim</button></p></div>`;
   setTimeout(()=>$('#hst')?.focus(),50);hAttn(t.ad+' siparişi verildi mi?')}
 function hSip(tid,a){const gun=today(),id='h:'+gun+':sip:'+tid;
   if(a==='evet'){const v=num($('#hst').value);db.siparisler.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tid,gun,tutar:isNaN(v)?undefined:v,kul:me()?.ad,tarih:new Date().toISOString()});hSet(id,{tur:'sip',tid,gun,durum:'tamam'});toast('✔ '+toptAd(tid)+' siparişi kaydedildi'+(isNaN(v)?'':': '+TL(v)))}
   else if(a==='yok')hSet(id,{tur:'sip',tid,gun,durum:'bugunyok'});
-  else{hSet(id,{tur:'sip',tid,gun,durum:'ertele',until:Date.now()+2*3600e3});toast('⏰ 2 saat sonra tekrar hatırlatılacak')}
+  else{hSet(id,{tur:'sip',tid,gun,durum:'ertele',until:Date.now()+(+a)*3600e3});toast('⏰ '+a+' saat sonra tekrar hatırlatılacak')}
   hKapat()}
 function toptDialog(id){const t=id?db.toptancilar.find(x=>x.id===id):null;const d=$('#dlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 8px">${t?'✏️ Toptancıyı değiştir':'➕ Yeni toptancı'}</h3>

@@ -61,8 +61,8 @@ TOPTANCILAR (cari defter)
    - Giderlerde ve toptancı ödemelerinde ödeme şekli: Nakit / Kredi kartı / EFT. Bir toptancıya son hangi şekilde ödendiyse
      sonraki ödemede otomatik o şekil seçili gelir. Gün sonunda gider, ödeme şekline göre de toplanır.
    - Toptancılar sekmesinin üstünde her toptancı için Excel sayfası gibi sekme vardır; "Excel sayfalarımdaki toptancıları ekle" 27 toptancıyı hazır ekler.
-   - Sabah 10:00 bildirimi: bugün gelecek toptancılar çıkar. Her toptancı için "Geldi" / "Henüz gelmedi"; altta
-     "Tamam", "2 saat sonra hatırlat", "Bugün bir daha hatırlatma".
+   - Toptancı geliş bildirimleri sabah 11:00'de başlar. Her bildirim TEK toptancı içindir ve bildirimler en az 15 dakika arayla gelir.
+     Seçenekler: "Geldi", "Henüz gelmedi" (30 dk sonra tekrar sorar), "1 saat / 2 saat / 4 saat sonra hatırlat", "Bugün bir daha hatırlatma".
    - Sipariş hatırlatması (TEKEL: Salı 11:00, 14:00'e kadar): "Tekel siparişi verildi mi?" — "Evet, sipariş verdim" (tutar boş bırakılabilir),
      "2 saat sonra hatırlat", "Bugün bir daha hatırlatma". Başka toptancıya da gün/saat tanımlanabilir (toptancıya çift tıkla).
    - Bildirim yalnız program açıkken ve bir kullanıcı giriş yapmışken çıkar; pencere küçükse Windows bildirimi ve görev çubuğu uyarısı verir.
