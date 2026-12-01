@@ -111,7 +111,12 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:#000;col
 .tbar{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:12px}
 .tbar button{background:var(--card);color:#fff;border:1px solid var(--bd);padding:6px 12px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit;font-size:13px}
 .tbar button.on{background:var(--pri);color:#000;font-weight:700;border-color:var(--pri)}
-#hdlg{z-index:35;background:rgba(0,0,0,.72)}
+#hdlg{inset:auto;top:8px;right:8px;left:auto;bottom:auto;width:min(380px,calc(100vw - 16px));padding:0;background:transparent;overflow:visible;align-items:flex-start;justify-content:flex-end;z-index:60}
+#hdlg .lbox{max-width:100%!important;padding:14px 16px;border-width:3px;box-shadow:0 8px 28px rgba(0,0,0,.7);animation:hin .25s ease-out}
+#hdlg .lbox h2{font-size:21px!important;margin:4px 0 0!important}
+#hdlg .lbox button{font-size:14px!important;padding:8px 12px!important}
+#hdlg .lbox input{font-size:18px;margin:6px 0}
+@keyframes hin{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
 .bar{height:10px;background:var(--pri);border-radius:5px}
 </style>
 </head>
