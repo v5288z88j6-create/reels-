@@ -853,8 +853,14 @@ function tDetay(t){
    ${ev.map(e=>`<tr ondblclick="${e.k==='m'?`malDialog('${e.id}')`:e.k==='i'?`iadeDialog('${e.id}')`:`giderDialog('${e.id}')`}" title="Değiştirmek için çift tıklayın"><td>${gunLbl(e.gun)}</td><td class="r">${f(e.gelen)}</td><td class="r">${e.iade?(e.bek?`<span style="color:#ff7b7b;font-weight:800">${TL(e.iade)} ⚠</span>`:'−'+TL(e.iade)):''}</td><td class="r">${TL(e.onceki)}</td><td class="r">${TL(e.toplam)}</td><td class="r od">${f(e.odeme)}</td><td>${esc(e.sek||'')}</td><td class="r net">${TL(e.kalan)}</td><td>${esc(e.not)}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">Henüz kayıt yok.</td></tr>'}</tbody></table></div>
    ${db.siparisler.filter(x=>x.tid===t.id).length?`<div class="muted" style="margin:6px 0">Son siparişler: ${[...db.siparisler.filter(x=>x.tid===t.id)].sort((a,b)=>a.gun<b.gun?1:-1).slice(0,5).map(x=>`${gunLbl(x.gun)}${x.tutar?' — '+TL(x.tutar):''}`).join(' · ')}</div>`:''}
    ${urunKart(t)}</div>`}
-const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ÖMER HOCA','COLA','TEKEL','BEBETO','DIMS','ERKLI','ETI','FRIGO','GANTEP','GOKFRST','HEDEF','OZMO','PAM','REDBUL','SAKP','SUCUK','ULKER','WEST OSMANLI DAĞITIM','ALGİDA','AYAZ YUMURTA','ORGANİK YUMURTA'];
-const PAZARTESI=[['MALBRO'],['YUNTDAĞ-ÇAMÖNÜ'],['SÜTAŞ-ALTANLAR GIDA'],['NESTLE','NESTL'],['STARTOS'],['DANONE-HİMMET ALTAN'],['PINAR','PNAR'],['ZÜMRÜTCAN ÇEREZ'],['EKMEK'],['LEZİTA-ÖZBEK MNS','LEZİTA-ÖZBEK'],['İÇİM'],['COLA'],['POŞET']];
+const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ÖMER HOCA','COLA','TEKEL','BEBETO','FRIGO','GANTEP','GOKFRST','SUCUK','WEST OSMANLI DAĞITIM','ALGİDA','AYAZ YUMURTA','ORGANİK YUMURTA'];
+const HAFTA={1:[['MALBRO'],['YUNTDAĞ-ÇAMÖNÜ'],['SÜTAŞ-ALTANLAR GIDA'],['NESTLE','NESTL'],['STARTOS'],['DANONE-HİMMET ALTAN'],['PINAR','PNAR'],['ZÜMRÜTCAN ÇEREZ'],['EKMEK'],['LEZİTA-ÖZBEK MNS','LEZİTA-ÖZBEK','LEZİTA'],['İÇİM'],['COLA'],['POŞET']],
+ 2:[['PEPSİ-GÜLPAŞ'],['WİNSTON'],['FRİTOLAY'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['KEOPS'],['EKMEK'],['İÇİM'],['COLA']],
+ 3:[['HEDEF TOPTAN','HEDEF'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['DİMES','DIMS'],['PAM ŞEKER','PAM'],['ÜLKER İLHANLAR GIDA','ULKER'],['ERİKLİ','ERKLI'],['BEBETO'],['SPİL ŞEKERLEME'],['EKMEK'],['ANTEPLY BAHARAT'],['SAKIPAĞA GÖKTEPE','SAKP']],
+ 4:[['MALBRO'],['ETİ-ÜRPERLER GIDA','ETI'],['WİNSTON'],['COLA'],['NESTLE','NESTL'],['ŞÖLEN-OZMO','OZMO'],['SÜTAŞ-ALTANLAR GIDA'],['ERİKLİ','ERKLI'],['HEDEF TOPTAN','HEDEF'],['DİMES','DIMS'],['WEST OSMANLI DAĞITIM'],['ÜLKER İLHANLAR GIDA','ULKER'],['ORGANİK YUMURTA'],['EKMEK'],['AYAZ YUMURTA'],['LEZİTA-ÖZBEK MNS','LEZİTA']],
+ 5:[['ALGİDA'],['SUCUK'],['REDBULL','REDBUL'],['COLA'],['LEZİTA-ÖZBEK MNS','LEZİTA'],['EKMEK'],['PINAR','PNAR'],['BEBETO']],
+ 6:[['LEZİTA-ÖZBEK MNS','LEZİTA'],['MALBRO'],['WİNSTON'],['SAKIPAĞA GÖKTEPE','SAKP'],['GANTEP'],['EKMEK']],
+ 7:[['EKMEK'],['GEZEN TAVUK']]}; // GÜNLÜK sayfasındaki fotoğraflanan günlerden (haftanın örneği)
 function hazirToptanci(){let n=0,g=0;const low=x=>x.toLowerCase();const mkT=ad=>({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ad,yetkili:'',tel:'',not:'',gunler:[]});
   HAZIR.forEach(ad=>{if(db.toptancilar.some(t=>low(t.ad)===low(ad)))return;
     const t=mkT(ad);if(ad==='TEKEL'){t.sipGun=[2];t.sipSaat='11:00';t.sipBitis='14:00'}db.toptancilar.push(t);n++});
@@ -862,13 +868,13 @@ function hazirToptanci(){let n=0,g=0;const low=x=>x.toLowerCase();const mkT=ad=>
   const AL=db.toptancilar.find(t=>t.ad==='ALGİDA');if(AL&&AL.tip!=='siparis'){AL.tip='siparis';g++}
   const AY=db.toptancilar.find(t=>t.ad==='AYAZ YUMURTA');if(AY){if(!(AY.urunler||[]).length){AY.urunler=[{id:'ua1',ad:"XL BOY 30'LU",fiyat:180,satis:0},{id:'ua2',ad:"L BOY 30'LU",fiyat:160,satis:0},{id:'ua3',ad:"15'Lİ",fiyat:90,satis:0},{id:'ua4',ad:"6'LI",fiyat:50,satis:0}];g++}if(!AY.sekSabit){AY.sekSabit='Nakit';g++}if(!AY.iadeBtn){AY.iadeBtn=true;g++}}
   const OR=db.toptancilar.find(t=>t.ad==='ORGANİK YUMURTA');if(OR&&!(OR.urunler||[]).length){OR.urunler=[{id:'uo1',ad:'ORGANİK YUMURTA (TANE)',fiyat:8,satis:0},{id:'uo2',ad:"ORGANİK YUMURTA 30'LU",fiyat:200,satis:0}];g++}
-  // Pazartesi gelen toptancılar (30 Kasım Pazartesi GÜNLÜK sayfası)
-  PAZARTESI.forEach(([ad,...alias])=>{let t=db.toptancilar.find(x=>low(x.ad)===low(ad));
+  // Haftalık geliş günleri (GÜNLÜK sayfası fotoğraflarından)
+  Object.entries(HAFTA).forEach(([gn,list])=>list.forEach(([ad,...alias])=>{let t=db.toptancilar.find(x=>low(x.ad)===low(ad));
     if(!t){const a=db.toptancilar.find(x=>alias.some(z=>low(x.ad)===low(z)));if(a){a.ad=ad;t=a}}
     if(!t){t=mkT(ad);db.toptancilar.push(t);n++}
-    t.gunler=t.gunler||[];if(!t.gunler.includes(1)){t.gunler.push(1);g++}});
-  if(!n&&!g)return toast('Hepsi zaten ekli, Pazartesi günleri de işli.');tsel=tsel||db.toptancilar[0]?.id;save();
-  toast(`✔ ${n} toptancı eklendi, ${g} toptancıya Pazartesi günü işlendi (TEKEL: Salı 11:00–14:00 sipariş hatırlatması)`);refreshUI()}
+    t.gunler=t.gunler||[];if(!t.gunler.includes(+gn)){t.gunler.push(+gn);g++}}));
+  if(!n&&!g)return toast('Hepsi zaten ekli, geliş günleri de işli.');tsel=tsel||db.toptancilar[0]?.id;save();
+  toast(`✔ ${n} toptancı eklendi, ${g} geliş günü işlendi (TEKEL: Salı 11:00–14:00 sipariş hatırlatması)`);refreshUI()}
 async function sipKaydetEl(tid){const v=await askText(`${toptAd(tid)} — verilen sipariş tutarı ₺ (boş bırakabilirsiniz):`,'');if(v===null)return;const tutar=num(v);
   db.siparisler.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tid,gun:today(),tutar:isNaN(tutar)?undefined:tutar,kul:me()?.ad,tarih:new Date().toISOString()});save();toast('✔ Sipariş kaydedildi');refreshUI()}
 
