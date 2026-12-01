@@ -71,3 +71,12 @@ PAZARTESİ GELEN TOPTANCILAR
    - Toptancılar sekmesinde "Excel sayfalarımdaki toptancıları ekle + Pazartesi listesi" düğmesi, 30 Kasım Pazartesi GÜNLÜK sayfasındaki
      13 firmayı (Malbro, Yuntdağ-Çamönü, Sütaş-Altanlar Gıda, Nestle, Startos, Danone-Himmet Altan, Pınar, Zümrütcan Çerez, Ekmek,
      Lezita-Özbek, İçim, Cola, Poşet) Pazartesi gelen toptancı olarak işaretler. Birden çok kez basılabilir, çift kayıt oluşturmaz.
+
+TOPTANCI ÜRÜNLERİ, SİPARİŞ, TUŞ TAKIMI
+   - Her toptancının sayfasında "ürünleri ve birim fiyatları" bölümü vardır (ürün ekle, fiyatı yaz/değiştir). WEST OSMANLI DAĞITIM için
+     POLO SLIMGREY ve WEST NAVY hazır gelir (fiyatlarını yazın). Toptancı gelince / "Mal geldi"de adet yazılır, tutar kendiliğinden hesaplanır
+     ("ÖDENECEK TOPLAM"); "Kaydet + ödeme yap" ödemeyi aynı tutarla açar.
+   - Temsilcinin gelip sipariş yazıp gittiği toptancılar (ALGİDA): toptancıya çift tıkla > Tür: "Temsilci gelip sipariş yazar gider". Bildirimde
+     "Yazılan sipariş tutarı" kutusu çıkar; tutar siparişler listesine kaydedilir.
+   - Rakam girilen her kutuya basınca sağ altta tuş takımı açılır (0-9, virgül, nokta, 00, silme, temizle, Tamam).
+   - Bildirim düğmeleri: Geldi (sarı), Henüz gelmedi (beyaz), 5 dk (açık mavi), 1 saat (mavi), 2 saat (turuncu), 4 saat (mor), Bugün bir daha hatırlatma (siyah).
