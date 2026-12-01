@@ -39,3 +39,9 @@ EKRAN
    - Ürün, gider ve fiş satırlarına çift tıklayınca değiştirilir. Sepette satıra çift tıklayınca o satışın birim fiyatı değişir.
    - Kartların sağ üstündeki ⠿ ile sürükleyip yerini değiştirebilir, ▾ ile küçültebilir, sağ-alt köşeden boyutlandırabilirsiniz.
      Üstteki A− / A+ tüm ekranı küçültür/büyütür, "↺ Düzen" yerleşimi sıfırlar.
+
+KASA EKRANI (KODPOS düzeni)
+   - Ortada fotoğraflı ürün kutuları (ADET/KG + fiyat). Kutuya basınca sepete eklenir. Sağda gruplar: HIZLI SATIŞ, PEYNİR, TAVUK, BARKODSUZ.
+   - "✏ ÜRÜNLERİ DÜZENLE" açıkken kutuya basınca fotoğraf ve fiyat değiştirilir (kutuya sağ tık da aynısını yapar). Tekrar basınca mod kapanır.
+   - Ciro kartları "Ciroyu gizle" ile müşteriden saklanır, "Ciroyu göster" ile tekrar görünür.
+   - Üstteki rakam tuşları barkod/arama kutusuna yazar (dokunmatik için).
