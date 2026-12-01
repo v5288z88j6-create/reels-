@@ -143,3 +143,4 @@ ANDROID (APK): indir/Marketim.apk — programın telefon/tablet sürümü (tek d
 GÜN SONU: NAKİT ÖDENENLER GELİRE EKLENİR
    - Gün içinde NAKİT ödenen tüm giderler (toptancı, benzin, poşet... ödeme şekli Nakit olanlar) toplanıp "Gün Sonunu Kaydet" ile TOPLAM GELİR'e otomatik eklenir (kasadan çıkan nakit sayımdan düştüğü için).
      Net kâr değişmez (hem gelire eklenir hem gider sayılır). Aylık tabloda "NAKİT ÖDENEN" ve "TOPTANCIYA NAKİT" sütunları vardır. Kart/EFT ödemeler eklenmez.
+   - Gün sonu ekranında "Bu tutarı gelire de ekle" kutusu: işaretliyse nakit ödenenler gelire eklenir (sayımı ödemeleri yaptıktan sonra yapıyorsanız), kapalıysa yalnız gider sayılır.

@@ -733,13 +733,15 @@ function giderSil(id){if(!confirm('Bu gider silinsin mi?'))return;db.giderler=db
 
 /* ---------- GÜN KAPANIŞI (GELİR / GİDER / NET) ---------- */
 const cashOf=c=>(c.g1||0)+(c.g2||0)+(c.b1||0)+(c.b2||0)+(c.b3||0);
+const nkOn=()=>{const r=db.ayarlar.find(x=>x.id==='nk');return r?r.v!==0:true};
+function nkToggle(v){aySet('nk',v?1:0);const c=(db.closings||{})[gsDate];if(c){c.nkEkle=!!v;save()}gunsonu()}
 const nakitOf=g=>(g.sek||'Nakit')==='Nakit';
 const nakitGider=d=>giderDay(d).filter(nakitOf).reduce((t,g)=>t+g.tutar,0);
 const nakitTop=d=>giderDay(d).filter(g=>nakitOf(g)&&g.tur==='Toptancı ödemesi').reduce((t,g)=>t+g.tutar,0);
 const clv=(c,d)=>{c=c||{};const cash=cashOf(c),nk=(c.nkEkle&&d)?nakitGider(d):0,gelir=cash+(c.yk||0)+(c.kv||0)+(c.yarin||0)+(c.depo||0)+nk,gider=(c.od||0)+(d?giderSum(d):0);return{cash,nk,gelir,top:gelir,gider,net:gelir-gider}};
 const dayCiro=d=>db.sales.filter(s=>ld(s.tarih)===d).reduce((t,s)=>t+s.toplam,0);
 function closingUI(det){
-  const c0=(db.closings||{})[gsDate],c=c0||{yarin:ay('yarin'),depo:ay('depo'),nkEkle:true},r=clv(c,gsDate);
+  const c0=(db.closings||{})[gsDate],c=c0||{yarin:ay('yarin'),depo:ay('depo'),nkEkle:nkOn()},r=clv(c,gsDate);
   const g1=(c.g1||0)+(c.b1||0)+(c.b2||0),g2=(c.g2||0)+(c.b3||0);
   const inp=(k,l,v)=>`<div><label>${l}</label><input class="cin" id="c_${k}" type="number" step="0.01" min="0" value="${v||''}" oninput="clCalc()"></div>`;
   const [y,m]=gsDate.split('-').map(Number),nd=new Date(y,m,0).getDate();
@@ -766,7 +768,9 @@ function closingUI(det){
     <div class="row" style="margin-top:8px">${inp('g1','Kasa nakit: 1 · 5 · 10 · 20 TL’likler ₺',g1)}${inp('g2','Kasa nakit: 50 · 100 · 200 TL’likler ₺',g2)}</div>
     <div class="row" style="margin-top:8px">${inp('yarin','YARIN İÇİN bırakılan (her gün sabit) ₺',c.yarin)}${inp('depo','DEPOYA ayrılan (her gün sabit) ₺',c.depo)}</div>
     <div class="muted" style="font-size:12px;margin-top:4px">Bu iki tutar her gün gelire otomatik eklenir (şu an: yarın ${TL(ay('yarin'))} + depo ${TL(ay('depo'))}). O günlük değiştirebilirsiniz. <button class="s noprint" onclick="sabitDialog()">Sabit tutarları değiştir</button></div>
-    <div style="margin-top:10px;padding:8px 10px;border:2px solid var(--pri);border-radius:8px">💵 <b>Gün içinde NAKİT ödenenler</b> (kasadan çıkan, gelire otomatik eklenir): <b style="color:var(--pri);font-size:18px">${TL(nakitGider(gsDate))}</b><br><span class="muted">bunun toptancıya ödenen nakit kısmı: <b style="color:#fff">${TL(nakitTop(gsDate))}</b> ${c.nkEkle?'· gelire eklendi ✔':'· <b style="color:var(--pri)">Gün Sonunu Kaydet</b>\'e basınca gelire eklenecek'}</span></div>
+    <div style="margin-top:10px;padding:8px 10px;border:2px solid var(--pri);border-radius:8px">💵 <b>Gün içinde NAKİT ödenenler</b> (kasadan çıkan; gider olarak zaten yazılıdır): <b style="color:var(--pri);font-size:18px">${TL(nakitGider(gsDate))}</b><br><span class="muted">bunun toptancıya ödenen nakit kısmı: <b style="color:#fff">${TL(nakitTop(gsDate))}</b></span>
+     <label style="display:flex;gap:8px;align-items:center;margin:6px 0 0;color:#fff;font-size:14px"><input type="checkbox" style="width:auto" ${nkOn()?'checked':''} onchange="nkToggle(this.checked)"> Bu tutarı gelire de ekle (sayımı ödemeleri yaptıktan sonra yapıyorsanız işaretli kalsın)</label>
+     <div class="muted" style="font-size:12px;margin-top:4px">${nkOn()?`Kasada sayılan ${TL(r.cash)} + ödenen nakit ${TL(nakitGider(gsDate))} = gerçek nakit gelir ${TL(r.cash+nakitGider(gsDate))}. Gider olarak da sayıldığı için net kâr değişmez.`:'Kapalı: nakit ödenenler yalnız gider olarak sayılır, gelire eklenmez.'}${c.nkEkle===nkOn()?'':' (Değişiklik “Gün Sonunu Kaydet” ile bu güne işlenir.)'}</div></div>
     <div class="total" style="margin-bottom:0">TOPLAM GELİR <span id="r_gelir">${TL(r.gelir)}</span></div>
     <div class="muted" style="text-align:right">Kasadaki toplanan para (nakit): <b id="r_cash">${TL(r.cash)}</b> — gelire dahildir</div>
     <p class="muted" style="margin:8px 0 0">Programdaki satışlara göre: Nakit <b>${TL(salesOf('Nakit'))}</b> · Kart <b>${TL(salesOf('Kart'))}</b> (Z raporuyla karşılaştırın)</p></div>
@@ -787,9 +791,9 @@ function sabitDialog(){const d=$('#dlg');d.style.display='flex';
    <div class="row"><div><label>YARIN İÇİN bırakılan ₺</label><input id="sb1" type="number" step="0.01" min="0" value="${ay('yarin')}" style="margin:0;font-size:20px"></div><div><label>DEPOYA ayrılan ₺</label><input id="sb2" type="number" step="0.01" min="0" value="${ay('depo')}" style="margin:0;font-size:20px"></div></div>
    <p style="text-align:right;margin:14px 0 0"><button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="aySet('yarin',$('#sb1').value);aySet('depo',$('#sb2').value);closeDlg();refreshUI()">Kaydet</button></p></div>`;setTimeout(()=>$('#sb1')?.focus(),40)}
 function clVals(){const o={};for(const k of ['yk','kv','g1','g2','yarin','depo']){const v=num($('#c_'+k).value);o[k]=isNaN(v)?0:v}return o}
-function clCalc(){const o=clVals();o.nkEkle=true;const r=clv(o,gsDate);$('#r_cash').textContent=TL(r.cash);$('#r_gelir').textContent=TL(r.gelir);$('#r_net').textContent=TL(r.net)}
+function clCalc(){const o=clVals();o.nkEkle=nkOn();const r=clv(o,gsDate);$('#r_cash').textContent=TL(r.cash);$('#r_gelir').textContent=TL(r.gelir);$('#r_net').textContent=TL(r.net)}
 function clSave(){db.closings=db.closings||{};const old={...(db.closings[gsDate]||{})};delete old.b1;delete old.b2;delete old.b3;
-  db.closings[gsDate]=Object.assign(old,clVals(),{kul:me()?.ad,nkEkle:true});save();gunsonu();
+  db.closings[gsDate]=Object.assign(old,clVals(),{kul:me()?.ad,nkEkle:nkOn()});save();gunsonu();
   if(DESK){DESK.backup(JSON.stringify(db)).then(()=>toast('✔ Gün sonu alındı — Drive klasörüne yedeklendi')).catch(()=>toast('✔ Gün sonu kaydedildi'))}else toast('✔ Gün sonu kaydedildi')}
 function dlKapanis(){const [y,m]=gsDate.split('-').map(Number),nd=new Date(y,m,0).getDate(),f=n=>String(n||0).replace('.',',');
   let c='﻿Tarih;1-5-10-20 TL;50-100-200 TL;Yarın için;Depoya;Nakit ödenen;Toptancıya nakit;Yapı Kredi;Kuveyt Türk;Toplam Gelir;Toptancı;Kira;Elektrik;İnternet;Personel Maaşı;Diğer;Toplam Gider;Net Karımız;Programdaki ciro\n';
