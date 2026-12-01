@@ -116,3 +116,13 @@ BUTON EKLE / DEĞİŞTİR / SİL, YUVARLAMA, SÜTUN-SATIR AYARI, CİHAZ TESTİ
    - Barkod yazılınca/okutulunca (Ürünler formu, Stok girişi, Kasa) kayıtlı ürün tanınır; aynı barkod ikinci ürüne verilemez.
    - Tablolarda başlık kenarını sürükleyerek sütun genişliği, ilk başlık hücresinin alt kenarını sürükleyerek satır yüksekliği ayarlanır (çift tık: sıfırla); ayar saklanır.
    - Cihaz / Yedek > "Cihaz testi": barkod okuyucu testi, bilgisayardaki yazıcıları listeleme (Xprinter XP-470B bulundu/bulunamadı), test etiketi.
+
+FATURA KARŞILAŞTIRMA, GÜNLÜK SABİT TUTARLAR, BARKODSUZ HIZLI TUTARLAR
+   - Fatura girişi (Stok sekmesi): yüklenince adetler stoğa girer, alış fiyatı yazılır, MEVCUT SATIŞ FİYATINA DOKUNULMAZ.
+     Her ürün için şunlar yan yana gelir: Geliş fiyatı | Şu anki satış | Sistem yeni satış (kâr marjı + yuvarlama) | Durum | "Ben belirleyeceğim" (rakam yazılır, ✔ Uygula).
+     Durum: şu anki satış sistem önerisinden en az 5 TL (eşik ayarlanır) yüksekse "✔ Sorun yok"; 0-5 TL yüksekse "⚠ Sınırda"; düşükse "⛔ Fiyat güncelle".
+     "⛔ Fiyatı güncellenecekleri sistem fiyatına çevir" düğmesi toplu uygular. Yeni ürünlerin satış fiyatı sistem önerisiyle açılır.
+   - Son 30 fatura listesi Stok sekmesinde; faturaya tıklayınca ürün listesi açılır.
+   - Gün kapanışı: "YARIN İÇİN" 1.000 TL ve "DEPOYA" 1.000 TL her gün gelire otomatik yazılır (ekranda görünür). O günlük değiştirilebilir;
+     "Sabit tutarları değiştir" ile varsayılan tutarlar değiştirilir. Aylık tabloda ayrı sütun olarak görünür.
+   - Barkodsuz: 🍞 ÇİÇEK EKMEK 40 TL ve 5 / 10 / 15 / 20 / 25 TL düğmeleri (basınca sepete ekler, tekrar basınca adet artar).
