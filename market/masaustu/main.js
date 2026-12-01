@@ -1,7 +1,7 @@
 // Marketim masaüstü programı — ana süreç.
 // Veri, Google Drive klasöründe tutulur. Her bilgisayar yalnız KENDİ dosyasını yazar (veri-<bilgisayar>.json),
 // diğer bilgisayarların dosyalarını okuyup birleştirir. Böylece Drive'da yazma çakışması olmaz.
-const { app, BrowserWindow, ipcMain, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Menu, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -118,6 +118,11 @@ ipcMain.handle('backup', (e, json) => {
   const f = path.join(dir, `yedek-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}-${machineId()}.json`);
   atomicWrite(f, json);
   return f;
+});
+// Hatırlatma: Windows bildirimi + pencereyi öne getir
+ipcMain.on('attn', (e, title, body) => {
+  try { if (Notification.isSupported()) new Notification({ title, body }).show(); } catch (err) {}
+  if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.flashFrame(true); setTimeout(() => { try { win.flashFrame(false); } catch (x) {} }, 6000); }
 });
 // Windows'ta alert/confirm sonrası yazı kutularının odağı kaybolma hatası için
 ipcMain.on('refocus', () => { if (win && !win.isDestroyed()) { win.blur(); win.focus(); } });

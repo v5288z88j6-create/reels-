@@ -108,6 +108,10 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:#000;col
 .kp button{flex:1;min-width:34px;background:var(--pri);color:#000;border:0;border-radius:6px;padding:10px 0;font:inherit;font-weight:800;cursor:pointer}
 .kp button:active{background:#fff}
 .sel2 td{background:var(--pri)!important;color:#000!important}
+.tbar{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:12px}
+.tbar button{background:var(--card);color:#fff;border:1px solid var(--bd);padding:6px 12px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit;font-size:13px}
+.tbar button.on{background:var(--pri);color:#000;font-weight:700;border-color:var(--pri)}
+#hdlg{z-index:35;background:rgba(0,0,0,.72)}
 .bar{height:10px;background:var(--pri);border-radius:5px}
 </style>
 </head>
@@ -126,6 +130,7 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:#000;col
 <div id="toast"></div>
 <div id="login" class="login"></div>
 <div id="dlg" class="login" style="z-index:30"></div>
+<div id="hdlg" class="login"></div>
 <div id="dlg2" class="login" style="z-index:31;background:rgba(0,0,0,.6)"></div>
 <main id="app"></main>
 
@@ -139,7 +144,7 @@ let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function seedUsers(){return [['u_suleyman','Süleyman'],['u_seher','Seher'],['u_abdullah','Abdullah'],['u_omer','Ömer'],['u_emine','Emine'],['u_harun','Harun'],['u_hasan','Hasan']]
   .map(([id,ad])=>({id,ad,sifre:'1234',rol:id==='u_omer'?'mudur':'kasiyer'}))}
-function normalize(d){d=d||{};if(!d.users||!d.users.length)d.users=seedUsers();d.products=d.products||[];d.sales=d.sales||[];d.held=d.held||[];d.closings=d.closings||{};d.giderler=d.giderler||[];d.toptancilar=d.toptancilar||[];d.mallar=d.mallar||[];d.tomb=d.tomb||{};d.seq=d.seq||1;
+function normalize(d){d=d||{};if(!d.users||!d.users.length)d.users=seedUsers();d.products=d.products||[];d.sales=d.sales||[];d.held=d.held||[];d.closings=d.closings||{};d.giderler=d.giderler||[];d.toptancilar=d.toptancilar||[];d.mallar=d.mallar||[];d.hatir=d.hatir||[];d.siparisler=d.siparisler||[];d.tomb=d.tomb||{};d.seq=d.seq||1;
   d.sales.forEach(x=>{x.uid=x.uid||'s'+x.no+'_'+x.tarih});return d}
 db=normalize(db);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -154,9 +159,9 @@ const save=()=>{try{stamp();localStorage.setItem(KEY,JSON.stringify(db));lastSav
 const DESK=window.marketim||null;
 let saleBase=new Set(),saveT=null,stampBase={},syncInfo=null,lastSync=null,pendingRender=false,nFiles=0;
 const sj=r=>JSON.stringify({...r,_t:0});
-function initStamp(){saleBase=new Set(db.sales.map(x=>x.uid));stampBase={};for(const col of ['products','users','giderler','toptancilar','mallar'])db[col].forEach(r=>{stampBase[col+':'+r.id]=sj(r)});for(const k in db.closings)stampBase['cl:'+k]=sj(db.closings[k])}
+function initStamp(){saleBase=new Set(db.sales.map(x=>x.uid));stampBase={};for(const col of ['products','users','giderler','toptancilar','mallar','hatir','siparisler'])db[col].forEach(r=>{stampBase[col+':'+r.id]=sj(r)});for(const k in db.closings)stampBase['cl:'+k]=sj(db.closings[k])}
 function stamp(){const t=Date.now();db.tomb=db.tomb||{};
-  for(const col of ['products','users','giderler','toptancilar','mallar']){const seen=new Set();
+  for(const col of ['products','users','giderler','toptancilar','mallar','hatir','siparisler']){const seen=new Set();
     db[col].forEach(r=>{const k=col+':'+r.id;seen.add(k);if(stampBase[k]!==sj(r)){r._t=t;stampBase[k]=sj(r);delete db.tomb[k]}});
     for(const k of Object.keys(stampBase))if(k.startsWith(col+':')&&!seen.has(k)){db.tomb[k]=t;delete stampBase[k]}}
   for(const d in db.closings){const k='cl:'+d,c=db.closings[d];if(stampBase[k]!==sj(c)){c._t=t;stampBase[k]=sj(c)}}
@@ -168,7 +173,7 @@ function mergeDbs(list){const tomb={};
   const sm=new Map();list.forEach(d=>(d.sales||[]).forEach(x=>{x.uid=x.uid||'s'+x.no+'_'+x.tarih;{const o=sm.get(x.uid);if(!tomb['sales:'+x.uid]&&(!o||(x._t||0)>(o._t||0)))sm.set(x.uid,x)}}));
   const sales=[...sm.values()].sort((a,b)=>a.tarih<b.tarih?-1:a.tarih>b.tarih?1:a.uid<b.uid?-1:1);sales.forEach((x,i)=>x.no=i+1);
   const closings={};list.forEach(d=>Object.entries(d.closings||{}).forEach(([k,c])=>{const o=closings[k];if(!o||(c._t||0)>(o._t||0))closings[k]=c}));
-  return normalize({products:lww('products'),users:lww('users'),giderler:lww('giderler'),toptancilar:lww('toptancilar'),mallar:lww('mallar'),sales,closings,tomb,seq:sales.length+1,held:db.held})}
+  return normalize({products:lww('products'),users:lww('users'),giderler:lww('giderler'),toptancilar:lww('toptancilar'),mallar:lww('mallar'),hatir:lww('hatir'),siparisler:lww('siparisler'),sales,closings,tomb,seq:sales.length+1,held:db.held})}
 async function syncAll(){const files=await DESK.loadAll();nFiles=files.length;
   const merged=mergeDbs([...files.map(f=>normalize(f.data)),db]);
   const changed=JSON.stringify(merged)!==JSON.stringify(db);
@@ -237,7 +242,7 @@ async function init(){document.body.style.zoom=ZOOM;
     try{await syncAll()}catch(e){setConn(false)}
     DESK.onChanged(async()=>{try{if(await syncAll())refreshUI()}catch(e){setConn(false)}})}
   else initStamp();
-  render();setConn(true)}
+  render();setConn(true);setInterval(hatirKontrol,15000);setTimeout(hatirKontrol,1500)}
 const hhmm=d=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
 async function kaydet(){save();if(!lastSave)return;
@@ -253,7 +258,7 @@ const KATS=['TEKEL','TEMEL GIDA','MUH.GIDA','TEMİZLİK','KIRTASİYE'];
 const tabs={kullanici:'Kullanıcılar',kasa:'Kasa',urun:'Ürünler',fiyat:'Fiyat Listesi',etiket:'Etiket',stok:'Stok',toptanci:'Toptancılar',gunsonu:'Gün Kapanışı',rapor:'Rapor',yedek:'Cihaz / Yedek'};
 function nav(){ $('#nav').innerHTML=Object.entries(tabs).filter(([k])=>k!=='kullanici'||isMudur()).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${v}</button>`).join('') }
 function go(t){if(t==='kullanici'&&!isMudur())return;tab=t;render()}
-function render(){if(!me()){cur=null;showLogin();return}$('#login').style.display='none';if(tab==='kullanici'&&!isMudur())tab='kasa';nav();updateHdr();({kullanici,kasa,urun,fiyat,etiket,stok,toptanci,gunsonu,rapor,yedek})[tab]();enhance();
+function render(){if(!me()){cur=null;showLogin();return}$('#login').style.display='none';if(tab==='kullanici'&&!isMudur())tab='kasa';nav();updateHdr();({kullanici,kasa,urun,fiyat,etiket,stok,toptanci,gunsonu,rapor,yedek})[tab]();enhance();setTimeout(hatirKontrol,500);
   if(tab!=='gunsonu'&&new Date().getHours()>=20&&!db.closings?.[today()])$('#app').insertAdjacentHTML('afterbegin',`<div class="card noprint" style="background:#fff3b0;color:#222">🌙 Bugünün gün kapanışı henüz yapılmadı. <button class="b" onclick="go('gunsonu')">Gün kapanışını aç</button></div>`)}
 const find=id=>db.products.find(p=>p.id===id);
 const ld=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -589,8 +594,9 @@ function giderDialog(id,pre){const g=id?db.giderler.find(x=>x.id===id):null;cons
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 8px">${g?'✏️ Gideri değiştir':'➕ Gider ekle'}</h3>
    <label>Hızlı seçim</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${['Benzin','Poşet','Toptancı ödemesi','Kira','Elektrik','İnternet','Personel maaşı'].map(t=>`<button class="s" onclick="$('#gt').value='${t}';tidToggle()">${t}</button>`).join('')}</div>
    <label>Gider türü</label><select id="gt" onchange="gTurYeni(this)">${gturler().map(t=>`<option ${t===tur?'selected':''}>${esc(t)}</option>`).join('')}<option value="__yeni">＋ Yeni tür ekle…</option></select>
-   <div id="trow" style="display:none"><label style="margin-top:8px">Hangi toptancı?</label><select id="gtid" style="margin:0"><option value="">(seçilmedi)</option>${db.toptancilar.map(t=>`<option value="${t.id}" ${((g?.tid||pre?.tid)===t.id)?'selected':''}>${esc(t.ad)}</option>`).join('')}</select></div>
+   <div id="trow" style="display:none"><label style="margin-top:8px">Hangi toptancı?</label><select id="gtid" style="margin:0" onchange="const z=sonSek(this.value);if(z)$('#gsek').value=z"><option value="">(seçilmedi)</option>${db.toptancilar.map(t=>`<option value="${t.id}" ${((g?.tid||pre?.tid)===t.id)?'selected':''}>${esc(t.ad)}</option>`).join('')}</select></div>
    <label style="margin-top:8px">Açıklama (not…)</label><input id="ga" value="${esc(g?.aciklama||'')}" style="text-align:left;font-size:16px;margin:0">
+   <div class="row" style="margin-top:8px"><div><label>Ödeme şekli</label><select id="gsek" style="margin:0">${SEKIL.map(x=>`<option ${x===(g?.sek||sonSek(g?.tid||pre?.tid)||'Nakit')?'selected':''}>${x}</option>`).join('')}</select></div></div>
    <div class="row" style="margin-top:8px"><div><label>Tutar ₺</label><input id="gm" type="number" step="0.01" min="0" value="${g?g.tutar:''}" style="font-size:18px;margin:0"></div>
    <div><label>Tarih</label><input id="gdt" type="date" value="${g?g.gun:today()}" style="font-size:16px;margin:0"></div></div>
    <p style="text-align:right;margin:14px 0 0">${g?`<button class="s d" onclick="giderSil('${g.id}')">Sil</button> `:''}<button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="giderKaydet('${g?g.id:''}')">Kaydet</button></p></div>`;
@@ -600,7 +606,7 @@ async function gTurYeni(sel){if(sel.value!=='__yeni'){tidToggle();return}const n
   giderDialogKeep(n,sel)}
 function giderDialogKeep(n,sel){if(n){const o=document.createElement('option');o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=n}else sel.value='Diğer'}
 function giderKaydet(id){const tutar=num($('#gm').value);if(!(tutar>0))return alert('Tutar girin.');
-  const o={tur:$('#gt').value,aciklama:$('#ga').value.trim(),tutar,gun:$('#gdt').value||today()};o.tid=o.tur==='Toptancı ödemesi'?($('#gtid').value||undefined):undefined;
+  const o={tur:$('#gt').value,aciklama:$('#ga').value.trim(),tutar,gun:$('#gdt').value||today()};o.tid=o.tur==='Toptancı ödemesi'?($('#gtid').value||undefined):undefined;o.sek=$('#gsek').value;
   if(id)Object.assign(db.giderler.find(x=>x.id===id),o);else db.giderler.push({id:'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tarih:new Date().toISOString(),kul:me()?.ad,...o});
   save();closeDlg();toast(`✔ Gider kaydedildi: ${o.tur} ${TL(tutar)}`);refreshUI()}
 function giderSil(id){if(!confirm('Bu gider silinsin mi?'))return;db.giderler=db.giderler.filter(x=>x.id!==id);save();closeDlg();refreshUI()}
@@ -639,8 +645,9 @@ function closingUI(det){
     <div class="muted" style="text-align:right">Kasadaki toplanan para (nakit): <b id="r_cash">${TL(r.cash)}</b> — gelire dahildir</div>
     <p class="muted" style="margin:8px 0 0">Programdaki satışlara göre: Nakit <b>${TL(salesOf('Nakit'))}</b> · Kart <b>${TL(salesOf('Kart'))}</b> (Z raporuyla karşılaştırın)</p></div>
    <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">💸 GİDER</h3><button class="b noprint" onclick="giderDialog()">➕ Gider ekle</button></div>
-    ${gl.length?`<table style="margin-top:6px"><tr><th>Tür</th><th>Açıklama</th><th class="r">Tutar</th></tr>${gl.map(g=>`<tr ondblclick="giderDialog('${g.id}')" title="Değiştirmek için çift tıklayın"><td>${esc(g.tur)}</td><td>${g.tid?esc(toptAd(g.tid))+' ':''}${esc(g.aciklama||'')}<br><span class="muted" style="font-size:11px">${esc(g.kul||'')}</span></td><td class="r">${TL(g.tutar)}</td></tr>`).join('')}${c.od?`<tr><td>Eski kayıt</td><td></td><td class="r">${TL(c.od)}</td></tr>`:''}</table>`:'<p class="muted">Bugün gider girilmedi. Toptancıya ödenen, kira, elektrik, internet, personel maaşı, benzin, poşet… için “Gider ekle”.</p>'}
-    <div class="muted" style="margin-top:6px">${GCOL.map(x=>`${x[1]}: <b>${TL(gc[x[0]])}</b>`).join(' · ')} · DİĞER: <b>${TL(gc.diger+(c.od||0))}</b></div>
+    ${gl.length?`<table style="margin-top:6px"><tr><th>Tür</th><th>Açıklama</th><th class="r">Tutar</th></tr>${gl.map(g=>`<tr ondblclick="giderDialog('${g.id}')" title="Değiştirmek için çift tıklayın"><td>${esc(g.tur)}</td><td>${g.tid?esc(toptAd(g.tid))+' ':''}${esc(g.aciklama||'')}<br><span class="muted" style="font-size:11px">${esc(g.kul||'')}${g.sek?' · '+esc(g.sek):''}</span></td><td class="r">${TL(g.tutar)}</td></tr>`).join('')}${c.od?`<tr><td>Eski kayıt</td><td></td><td class="r">${TL(c.od)}</td></tr>`:''}</table>`:'<p class="muted">Bugün gider girilmedi. Toptancıya ödenen, kira, elektrik, internet, personel maaşı, benzin, poşet… için “Gider ekle”.</p>'}
+    <div class="muted" style="margin-top:6px">Ödeme şekli: ${SEKIL.map(x=>`${x} <b>${TL(gl.filter(g=>(g.sek||'Nakit')===x).reduce((t,g)=>t+g.tutar,0))}</b>`).join(' · ')}</div>
+    <div class="muted" style="margin-top:4px">${GCOL.map(x=>`${x[1]}: <b>${TL(gc[x[0]])}</b>`).join(' · ')} · DİĞER: <b>${TL(gc.diger+(c.od||0))}</b></div>
     <div class="total" style="margin-bottom:0">TOPLAM GİDER ${TL(r.gider)}</div></div></div>
   <div class="card" style="text-align:center"><div class="muted">NET KARIMIZ (Gelir − Gider)</div><div class="big" id="r_net" style="font-size:52px">${TL(r.net)}</div>
    <p style="margin-bottom:0"><button class="b noprint" style="font-size:18px;padding:12px 28px" onclick="clSave()">💾 Gün Sonunu Kaydet</button></p></div>
@@ -662,6 +669,8 @@ function dlKapanis(){const [y,m]=gsDate.split('-').map(Number),nd=new Date(y,m,0
 
 /* ---------- TOPTANCILAR (cari defter) ---------- */
 let tsel=null;
+const SEKIL=['Nakit','Kredi kartı','EFT'];
+const sonSek=tid=>{const l=odemeler(tid).filter(g=>g.sek).sort((a,b)=>a.gun!==b.gun?(a.gun<b.gun?-1:1):((a.tarih||'')<(b.tarih||'')?-1:1));return l.length?l[l.length-1].sek:''};
 const GUNLER=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'],GK=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
 const bugunNo=()=>(new Date().getDay()+6)%7+1;
 const gelenler=n=>[...db.toptancilar].filter(t=>(t.gunler||[]).includes(n)).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));
@@ -674,7 +683,7 @@ const toptAd=id=>(db.toptancilar.find(t=>t.id===id)||{}).ad||'';
 const odemeler=tid=>db.giderler.filter(g=>g.tur==='Toptancı ödemesi'&&g.tid===tid);
 function defter(tid){const ev=[];
   db.mallar.filter(m=>m.tid===tid).forEach(m=>ev.push({k:'m',id:m.id,gun:m.gun,t:m.tarih||'',gelen:m.tutar,odeme:0,not:m.not||''}));
-  odemeler(tid).forEach(g=>ev.push({k:'o',id:g.id,gun:g.gun,t:g.tarih||'',gelen:0,odeme:g.tutar,not:g.aciklama||''}));
+  odemeler(tid).forEach(g=>ev.push({k:'o',id:g.id,gun:g.gun,t:g.tarih||'',gelen:0,odeme:g.tutar,not:g.aciklama||'',sek:g.sek||''}));
   ev.sort((a,b)=>a.gun!==b.gun?(a.gun<b.gun?-1:1):a.k!==b.k?(a.k==='m'?-1:1):(a.t<b.t?-1:a.t>b.t?1:0));
   let kalan=0;ev.forEach(e=>{e.onceki=kalan;e.toplam=kalan+e.gelen;kalan=e.toplam-e.odeme;e.kalan=kalan});return ev}
 const kalanOf=tid=>{const d=defter(tid);return d.length?d[d.length-1].kalan:0};
@@ -684,27 +693,84 @@ function toptanci(){
   if(!tsel||!L.some(t=>t.id===tsel))tsel=L[0]?.id||null;
   const tot=L.reduce((s,t)=>s+kalanOf(t.id),0),t=L.find(x=>x.id===tsel),ev=t?defter(t.id):[];
   const f=n=>n?TL(n):'';
-  $('#app').innerHTML=haftaKart()+`<div class="grid g2e" style="grid-template-columns:minmax(300px,1fr) minmax(480px,2fr)">
+  $('#app').innerHTML=haftaKart()+(L.length?`<div class="tbar noprint">${L.map(x=>`<button class="${x.id===tsel?'on':''}" onclick="tsel='${x.id}';toptanci()">${esc(x.ad)}</button>`).join('')}</div>`:'')+`<div class="grid g2e" style="grid-template-columns:minmax(300px,1fr) minmax(480px,2fr)">
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Toptancılar</h3><button class="b" onclick="toptDialog()">➕ Yeni toptancı</button></div>
-   ${L.length?`<table style="margin-top:6px"><tr><th>Toptancı</th><th>Yetkili</th><th class="r">Kalan borç</th></tr>${L.map(x=>`<tr class="${x.id===tsel?'sel2':''}" onclick="tsel='${x.id}';toptanci()" ondblclick="toptDialog('${x.id}')" title="Seçmek için tıklayın, değiştirmek için çift tıklayın"><td><b>${esc(x.ad)}</b></td><td>${esc(x.yetkili||'')}<br><span style="font-size:12px;opacity:.8">${esc(x.tel||'')}</span><br><span style="font-size:12px;font-weight:700">${(x.gunler||[]).map(n=>GK[n-1]).join(' · ')||'gün seçilmedi'}</span></td><td class="r"><b>${TL(kalanOf(x.id))}</b></td></tr>`).join('')}</table>
+   ${L.length?`<table style="margin-top:6px"><tr><th>Toptancı</th><th>Yetkili</th><th class="r">Kalan borç</th></tr>${L.map(x=>`<tr class="${x.id===tsel?'sel2':''}" onclick="tsel='${x.id}';toptanci()" ondblclick="toptDialog('${x.id}')" title="Seçmek için tıklayın, değiştirmek için çift tıklayın"><td><b>${esc(x.ad)}</b></td><td>${esc(x.yetkili||'')}<br><span style="font-size:12px;opacity:.8">${esc(x.tel||'')}</span><br><span style="font-size:12px;font-weight:700">${(x.gunler||[]).map(n=>GK[n-1]).join(' · ')||'gün seçilmedi'}</span>${(x.sipGun||[]).length?`<br><span style="font-size:12px">📞 Sipariş: ${(x.sipGun||[]).map(n=>GK[n-1]).join(' · ')} ${esc(x.sipSaat||'11:00')}–${esc(x.sipBitis||'14:00')}</span>`:''}</td><td class="r"><b>${TL(kalanOf(x.id))}</b></td></tr>`).join('')}</table>
    <div class="total">TOPLAM BORÇ ${TL(tot)}</div>`:'<p class="muted">Henüz toptancı yok. “Yeni toptancı” ile ekleyin veya Excel defterinizi CSV olarak içe aktarın.</p>'}
+   <div class="noprint" style="margin-top:8px"><button class="s" onclick="hazirToptanci()">➕ Excel sayfalarımdaki toptancıları ekle</button></div>
    <div class="noprint" style="margin-top:8px"><label>Defteri içe aktar (CSV: Toptancı;Yetkili;Telefon;Tarih;Gelen;Ödeme;Not)</label><input type="file" accept=".csv,.txt" onchange="defterIce(this.files[0])"></div></div>
   <div class="card">${t?`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(t.ad)}</h3><div class="muted">Yetkili: <b style="color:#fff">${esc(t.yetkili||'-')}</b> · Tel: <b style="color:#fff">${esc(t.tel||'-')}</b></div>${t.not?`<div class="muted">${esc(t.not)}</div>`:''}</div>
-    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" onclick="malDialog(null,'${t.id}')">📦 Mal geldi</button><button class="b gdr" onclick="giderDialog(null,{tur:'Toptancı ödemesi',tid:'${t.id}'})">💸 Ödeme yap</button></div></div>
-   <div class="xlw" style="margin-top:8px"><table class="xl"><thead><tr><th>TARİH</th><th>GELEN</th><th>ÖNCEKİ</th><th>TOPLAM</th><th>ÖDEME</th><th>KALAN</th><th>NOT</th></tr></thead><tbody>
-    ${ev.map(e=>`<tr ondblclick="${e.k==='m'?`malDialog('${e.id}')`:`giderDialog('${e.id}')`}" title="Değiştirmek için çift tıklayın"><td>${gunLbl(e.gun)}</td><td class="r">${f(e.gelen)}</td><td class="r">${TL(e.onceki)}</td><td class="r">${TL(e.toplam)}</td><td class="r od">${f(e.odeme)}</td><td class="r net">${TL(e.kalan)}</td><td>${esc(e.not)}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Henüz kayıt yok. “Mal geldi” veya “Ödeme yap” ile başlayın.</td></tr>'}</tbody></table></div>
+    <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" onclick="malDialog(null,'${t.id}')">📦 Mal geldi</button><button class="b gdr" onclick="giderDialog(null,{tur:'Toptancı ödemesi',tid:'${t.id}'})">💸 Ödeme yap</button><button class="s" onclick="sipKaydetEl('${t.id}')">📞 Sipariş verdim</button></div></div>
+   <div class="xlw" style="margin-top:8px"><table class="xl"><thead><tr><th>TARİH</th><th>GELEN</th><th>ÖNCEKİ</th><th>TOPLAM</th><th>ÖDEME</th><th>ŞEKİL</th><th>KALAN</th><th>NOT</th></tr></thead><tbody>
+    ${ev.map(e=>`<tr ondblclick="${e.k==='m'?`malDialog('${e.id}')`:`giderDialog('${e.id}')`}" title="Değiştirmek için çift tıklayın"><td>${gunLbl(e.gun)}</td><td class="r">${f(e.gelen)}</td><td class="r">${TL(e.onceki)}</td><td class="r">${TL(e.toplam)}</td><td class="r od">${f(e.odeme)}</td><td>${esc(e.sek||'')}</td><td class="r net">${TL(e.kalan)}</td><td>${esc(e.not)}</td></tr>`).join('')||'<tr><td colspan="8" class="muted">Henüz kayıt yok. “Mal geldi” veya “Ödeme yap” ile başlayın.</td></tr>'}</tbody></table></div>
    <div class="total">KALAN BORÇ ${TL(kalanOf(t.id))}</div>
+   ${db.siparisler.filter(x=>x.tid===t.id).length?`<div class="muted" style="margin:6px 0">Son siparişler: ${[...db.siparisler.filter(x=>x.tid===t.id)].sort((a,b)=>a.gun<b.gun?1:-1).slice(0,5).map(x=>`${gunLbl(x.gun)}${x.tutar?' — '+TL(x.tutar):''}`).join(' · ')}</div>`:''}
    <p class="muted" style="margin:0">“Ödeme yap” ile girilen ödeme o günün gün sonu giderine (Toptancı ödemesi) otomatik yazılır.</p>`:'<p class="muted">Soldan bir toptancı seçin.</p>'}</div></div>`}
+
+const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ABDULLAH ORAL','ÖMER HOCA','COLA','TEKEL','BEBETO','DIMS','ERKLI','ETI','FRIGO','GANTEP','GOKFRST','HEDEF','NESTL','OZMO','PAM','PNAR','REDBUL','SAKP','SUCUK','ULKER'];
+function hazirToptanci(){let n=0;
+  HAZIR.forEach(ad=>{if(db.toptancilar.some(t=>t.ad.toLowerCase()===ad.toLowerCase()))return;
+    const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ad,yetkili:'',tel:'',not:'',gunler:[]};
+    if(ad==='TEKEL'){t.sipGun=[2];t.sipSaat='11:00';t.sipBitis='14:00'}
+    db.toptancilar.push(t);n++});
+  if(!n)return toast('Hepsi zaten ekli.');tsel=tsel||db.toptancilar[0]?.id;save();toast(`✔ ${n} toptancı eklendi (TEKEL: Salı 11:00–14:00 sipariş hatırlatması)`);refreshUI()}
+async function sipKaydetEl(tid){const v=await askText(`${toptAd(tid)} — verilen sipariş tutarı ₺ (boş bırakabilirsiniz):`,'');if(v===null)return;const tutar=num(v);
+  db.siparisler.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tid,gun:today(),tutar:isNaN(tutar)?undefined:tutar,kul:me()?.ad,tarih:new Date().toISOString()});save();toast('✔ Sipariş kaydedildi');refreshUI()}
+
+/* ---------- BİLDİRİMLER / HATIRLATMA ---------- */
+const H=id=>db.hatir.find(x=>x.id===id);
+function hSet(id,o){let r=H(id);if(r)Object.assign(r,o);else{r={id,...o};db.hatir.push(r)}save();return r}
+const hmOf=v=>{const m=/^(\d{1,2}):(\d{2})$/.exec(v||'');return m?(+m[1])*60+(+m[2]):null};
+const hDue=(r,now)=>!r||!(r.durum==='tamam'||r.durum==='bugunyok'||(r.until&&r.until>now));
+let hOpen=false;
+const hKapat=()=>{const d=$('#hdlg');d.style.display='none';d.innerHTML='';hOpen=false};
+function hAttn(m){try{if(DESK&&DESK.attn)DESK.attn('Marketim',m)}catch(e){}}
+function hatirKontrol(){
+  if(hOpen||!me())return;if($('#dlg').style.display==='flex'||$('#dlg2').style.display==='flex')return;
+  const now=Date.now(),n=new Date(),gun=today(),hm=n.getHours()*60+n.getMinutes(),wd=bugunNo();
+  // 1) Tekel vb. sipariş hatırlatması (daha acil)
+  for(const t of db.toptancilar){if(!(t.sipGun||[]).includes(wd))continue;
+    const a=hmOf(t.sipSaat||'11:00'),b=hmOf(t.sipBitis||'14:00');if(a==null||b==null||hm<a||hm>=b)continue;
+    if(db.siparisler.some(x=>x.tid===t.id&&x.gun===gun))continue;
+    if(hDue(H('h:'+gun+':sip:'+t.id),now))return sipPopup(t)}
+  // 2) Sabah 10:00 — bugün gelecek toptancılar
+  const l=gelenler(wd);
+  if(l.length&&hm>=600){const id='h:'+gun+':sabah',r=H(id);
+    const bekleyen=l.filter(t=>H('h:'+gun+':geldi:'+t.id)?.durum!=='geldi');
+    if(!bekleyen.length){if(!r||r.durum!=='tamam')hSet(id,{tur:'sabah',gun,durum:'tamam'});return}
+    if(hDue(r,now))return sabahPopup(l)}}
+function sabahPopup(l){const gun=today();hOpen=true;const d=$('#hdlg');d.style.display='flex';
+  const row=t=>{const g=H('h:'+gun+':geldi:'+t.id)?.durum;return `<tr><td><b style="font-size:17px">${esc(t.ad)}</b><br><span class="muted">${esc(t.yetkili||'')} ${esc(t.tel||'')}</span></td><td class="r">${g==='geldi'?'<span class="tag ok">✔ Geldi</span>':`${g==='gelmedi'?'<span class="tag">⏳ henüz gelmedi</span> ':''}<button class="b" onclick="hGeldi('${t.id}',true)">✔ Geldi</button> <button class="s" onclick="hGeldi('${t.id}',false)">⏳ Henüz gelmedi</button>`}</td></tr>`};
+  d.innerHTML=`<div class="lbox" style="text-align:left;max-width:680px"><h2 style="margin:0 0 4px;color:var(--pri)">🔔 Bugün gelecek toptancılar</h2><div class="muted">${gunLbl(gun)} · saat ${hhmm(new Date())}</div>
+   <table style="margin-top:8px">${l.map(row).join('')}</table>
+   <p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="s" onclick="hSabah('yok')">🔕 Bugün bir daha hatırlatma</button><button class="s" onclick="hSabah('ertele')">⏰ 2 saat sonra hatırlat</button><button class="b" onclick="hSabah('tamam')">Tamam</button></p></div>`;
+  hAttn('Bugün gelecek toptancılar: '+l.map(t=>t.ad).join(', '))}
+function hGeldi(tid,v){const gun=today();hSet('h:'+gun+':geldi:'+tid,{tur:'geldi',tid,gun,durum:v?'geldi':'gelmedi'});
+  const l=gelenler(bugunNo());if(l.every(t=>H('h:'+gun+':geldi:'+t.id)?.durum==='geldi')){hSet('h:'+gun+':sabah',{tur:'sabah',gun,durum:'tamam'});hKapat();toast('✔ Bugün gelecek tüm toptancılar geldi');return}
+  sabahPopup(l)}
+function hSabah(a){const id='h:'+today()+':sabah';hSet(id,{tur:'sabah',gun:today(),durum:a==='tamam'?'tamam':a==='yok'?'bugunyok':'ertele',until:a==='ertele'?Date.now()+2*3600e3:undefined});hKapat();if(a==='ertele')toast('⏰ 2 saat sonra tekrar hatırlatılacak')}
+function sipPopup(t){const gun=today();hOpen=true;const d=$('#hdlg');d.style.display='flex';
+  d.innerHTML=`<div class="lbox" style="text-align:left;max-width:600px"><h2 style="margin:0 0 4px;color:var(--pri)">📞 ${esc(t.ad)} siparişi verildi mi?</h2><div class="muted">${gunLbl(gun)} · saat ${hhmm(new Date())} · ${esc(t.sipBitis||'14:00')}'e kadar hatırlatılır</div>
+   <label style="margin-top:12px">Sipariş tutarı ₺ (boş bırakabilirsiniz)</label><input id="hst" type="number" step="0.01" min="0" style="font-size:22px;margin:0;text-align:left">
+   <p style="margin:14px 0 0;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="s" onclick="hSip('${t.id}','yok')">🔕 Bugün bir daha hatırlatma</button><button class="s" onclick="hSip('${t.id}','ertele')">⏰ 2 saat sonra hatırlat</button><button class="b" onclick="hSip('${t.id}','evet')">✔ Evet, sipariş verdim</button></p></div>`;
+  setTimeout(()=>$('#hst')?.focus(),50);hAttn(t.ad+' siparişi verildi mi?')}
+function hSip(tid,a){const gun=today(),id='h:'+gun+':sip:'+tid;
+  if(a==='evet'){const v=num($('#hst').value);db.siparisler.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tid,gun,tutar:isNaN(v)?undefined:v,kul:me()?.ad,tarih:new Date().toISOString()});hSet(id,{tur:'sip',tid,gun,durum:'tamam'});toast('✔ '+toptAd(tid)+' siparişi kaydedildi'+(isNaN(v)?'':': '+TL(v)))}
+  else if(a==='yok')hSet(id,{tur:'sip',tid,gun,durum:'bugunyok'});
+  else{hSet(id,{tur:'sip',tid,gun,durum:'ertele',until:Date.now()+2*3600e3});toast('⏰ 2 saat sonra tekrar hatırlatılacak')}
+  hKapat()}
 function toptDialog(id){const t=id?db.toptancilar.find(x=>x.id===id):null;const d=$('#dlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 8px">${t?'✏️ Toptancıyı değiştir':'➕ Yeni toptancı'}</h3>
    <label>Toptancı / firma adı</label><input id="tn" value="${esc(t?.ad||'')}" style="text-align:left;font-size:17px;margin:0 0 8px">
    <div class="row"><div><label>Yetkili kişi</label><input id="ty" value="${esc(t?.yetkili||'')}" style="text-align:left;font-size:16px;margin:0"></div><div><label>Telefon</label><input id="tt" value="${esc(t?.tel||'')}" style="text-align:left;font-size:16px;margin:0"></div></div>
    <label style="margin-top:8px">Geldiği günler</label><div style="display:flex;gap:10px;flex-wrap:wrap">${GUNLER.map((n,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;font-size:14px;color:#fff"><input type="checkbox" class="tg" value="${i+1}" style="width:auto" ${(t?.gunler||[]).includes(i+1)?'checked':''}>${n}</label>`).join('')}</div>
+   <label style="margin-top:8px">📞 Sipariş verilecek günler (hatırlatma için; yoksa boş bırakın)</label><div style="display:flex;gap:10px;flex-wrap:wrap">${GUNLER.map((n,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;font-size:14px;color:#fff"><input type="checkbox" class="sg" value="${i+1}" style="width:auto" ${(t?.sipGun||[]).includes(i+1)?'checked':''}>${n}</label>`).join('')}</div>
+   <div class="row" style="margin-top:6px"><div><label>Hatırlatma başlangıcı</label><input id="ts1" type="time" value="${t?.sipSaat||'11:00'}" style="margin:0;font-size:16px"></div><div><label>Şu saate kadar hatırlat</label><input id="ts2" type="time" value="${t?.sipBitis||'14:00'}" style="margin:0;font-size:16px"></div></div>
    <label style="margin-top:8px">Not</label><input id="tx" value="${esc(t?.not||'')}" style="text-align:left;font-size:16px;margin:0">
    <p style="text-align:right;margin:14px 0 0">${t?`<button class="s d" onclick="toptSil('${t.id}')">Sil</button> `:''}<button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="toptKaydet('${t?t.id:''}')">Kaydet</button></p></div>`;
   setTimeout(()=>$('#tn')?.focus(),40)}
 function toptKaydet(id){const ad=$('#tn').value.trim();if(!ad)return alert('Toptancı adını yazın.');
-  const o={ad,yetkili:$('#ty').value.trim(),tel:$('#tt').value.trim(),not:$('#tx').value.trim(),gunler:[...document.querySelectorAll('.tg:checked')].map(x=>+x.value)};
+  const o={ad,yetkili:$('#ty').value.trim(),tel:$('#tt').value.trim(),not:$('#tx').value.trim(),gunler:[...document.querySelectorAll('.tg:checked')].map(x=>+x.value),sipGun:[...document.querySelectorAll('.sg:checked')].map(x=>+x.value),sipSaat:$('#ts1').value||'11:00',sipBitis:$('#ts2').value||'14:00'};
   if(id)Object.assign(db.toptancilar.find(x=>x.id===id),o);else{const n={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),...o};db.toptancilar.push(n);tsel=n.id}
   save();closeDlg();refreshUI()}
 function toptSil(id){const t=db.toptancilar.find(x=>x.id===id);if(!t||!confirm(`"${t.ad}" ve defteri silinsin mi? (Gün sonu giderine yazılmış ödemeler gider olarak kalır.)`))return;
@@ -837,7 +903,7 @@ function yedek(){
   <div><button class="b" onclick="dl('csv')">Satışları indir (CSV)</button></div>
   <div><label>Yedekten geri yükle</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div></div></div>
   ${isMudur()?`<div class="card"><h3 style="margin-top:0;color:var(--dan)">Tehlikeli bölge</h3>
-  <button class="s d" onclick="if(confirm('TÜM ürünler ve satışlar silinecek! (Kullanıcılar ve gün kapanışları kalır.)')){db=normalize({products:[],sales:[],seq:1,users:db.users,closings:db.closings,giderler:db.giderler,toptancilar:db.toptancilar,mallar:db.mallar});save();go('urun')}">Tüm ürün ve satışları sil</button></div>`:''}`}
+  <button class="s d" onclick="if(confirm('TÜM ürünler ve satışlar silinecek! (Kullanıcılar ve gün kapanışları kalır.)')){db=normalize({products:[],sales:[],seq:1,users:db.users,closings:db.closings,giderler:db.giderler,toptancilar:db.toptancilar,mallar:db.mallar,hatir:db.hatir,siparisler:db.siparisler});save();go('urun')}">Tüm ürün ve satışları sil</button></div>`:''}`}
 function dl(t){let c,n,m;
   if(t==='json'){c=JSON.stringify(db,null,1);n=`market-yedek-${today()}.json`;m='application/json'}
   else{c='﻿No;Tarih;Ödeme;Ürün;Adet;Fiyat;Tutar\n'+db.sales.flatMap(s=>s.items.map(i=>[s.no,s.tarih,s.odeme,i.ad.replace(/;/g,','),i.adet,i.fiyat,(i.adet*i.fiyat).toFixed(2)].join(';'))).join('\n');n=`satislar-${today()}.csv`;m='text/csv'}
