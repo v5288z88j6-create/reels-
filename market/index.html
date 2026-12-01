@@ -67,6 +67,7 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:var(--bg
 <header>
   <h1>🛒 Marketim Programı</h1>
   <span id="ciro" class="pill"></span>
+  <span id="conn" class="pill" style="font-size:12px"></span>
   <button class="kb" onclick="kaydet()" title="Kaydeder ve yedek dosyası indirir">💾 Kaydet</button>
   <nav id="nav"></nav>
 </header>
@@ -81,12 +82,69 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const KEY='marketim_v1';
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-db=db||{products:[],sales:[],seq:1};
+function normalize(d){d=d||{};d.products=d.products||[];d.sales=d.sales||[];d.held=d.held||[];d.closings=d.closings||{};d.seq=d.seq||1;
+  d.sales.forEach(x=>{x.uid=x.uid||'s'+x.no+'_'+x.tarih});return d}
+db=normalize(db);
+const clone=o=>JSON.parse(JSON.stringify(o));
 let lastSave=null;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));lastSave=new Date();updateHdr()}catch(e){alert('Kayıt yapılamadı: '+e.message)}};
+const localCache=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));lastSave=new Date();updateHdr();if(SRV){dirty=true;clearTimeout(pushT);pushT=setTimeout(push,300)}}catch(e){alert('Kayıt yapılamadı: '+e.message)}};
+
+/* ---------- ÇOKLU BİLGİSAYAR (sunucu) EŞİTLEME ---------- */
+let SRV=false,rev=0,base=null,dirty=false,pushing=false,pushT=null,pendingRender=false,online=true;
+function setConn(ok){online=ok;const c=$('#conn');if(!c)return;c.textContent=!SRV?'💻 Tek bilgisayar':ok?'🟢 Sunucuya bağlı':'🔴 Bağlantı yok — değişiklikler bekliyor'}
+async function fetchApi(method,path,body){
+  const go=async()=>{const h={'Content-Type':'application/json'};const pn=localStorage.getItem('marketim_pin');if(pn)h['X-Pin']=pn;
+    return fetch(path,{method,headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'})};
+  let r=await go();
+  if(r.status===401){const pn=prompt('Market şifresini girin:');if(pn===null)throw new Error('sifre');localStorage.setItem('marketim_pin',pn);r=await go();if(r.status===401){localStorage.removeItem('marketim_pin');throw new Error('sifre')}}
+  return r}
+function mergeList(B,L,S,key){const mb=new Map(B.map(x=>[x[key],x])),ml=new Map(L.map(x=>[x[key],x])),ms=new Map(S.map(x=>[x[key],x]));
+  const out=[];const ids=[...new Set([...ms.keys(),...ml.keys()])];
+  for(const id of ids){const b=mb.get(id),l=ml.get(id),sv=ms.get(id);
+    const jb=b&&JSON.stringify(b),jl=l&&JSON.stringify(l),js=sv&&JSON.stringify(sv);
+    if(l&&sv)out.push(jl===jb?sv:l);                       // ben değiştirdiysem benimki, yoksa sunucudaki
+    else if(l){if(!b||jl!==jb)out.push(l)}                 // ben ekledim/değiştirdim (sunucuda silinmiş olsa da kalsın)
+    else if(sv){if(!b||js!==jb)out.push(sv)}}              // başkası ekledi/değiştirdi (ben sildiysem silinsin)
+  return out}
+function merge3(B,L,S){B=normalize(clone(B||{}));S=normalize(clone(S));
+  const m={products:mergeList(B.products,L.products,S.products,'id'),sales:mergeList(B.sales,L.sales,S.sales,'uid')};
+  const ck=[...new Set([...Object.keys(B.closings),...Object.keys(L.closings),...Object.keys(S.closings)])];m.closings={};
+  for(const k of ck){const b=B.closings[k],l=L.closings[k],sv=S.closings[k];const jb=JSON.stringify(b),jl=JSON.stringify(l),js=JSON.stringify(sv);
+    const v=l&&sv?(jl===jb?sv:l):l?((!b||jl!==jb)?l:undefined):sv?((!b||js!==jb)?sv:undefined):undefined;if(v)m.closings[k]=v}
+  m.held=JSON.stringify(L.held)!==JSON.stringify(B.held)?L.held:S.held;
+  m.sales.sort((a,b)=>a.tarih<b.tarih?-1:1);
+  const nos=m.sales.map(x=>x.no);if(new Set(nos).size!==nos.length)m.sales.forEach((x,i)=>x.no=i+1);
+  m.seq=Math.max(L.seq,S.seq,...m.sales.map(x=>x.no+1));
+  return normalize(m)}
+function inputActive(){const a=document.activeElement;if(!a)return false;if(a.id==='q'&&!a.value)return false;return ['INPUT','SELECT','TEXTAREA'].includes(a.tagName)}
+function refreshUI(){if(inputActive()){pendingRender=true;updateHdr();return}pendingRender=false;render()}
+document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{if(!inputActive()){pendingRender=false;render()}},80)});
+async function push(){if(!SRV||pushing)return;pushing=true;let merged=false;
+  try{while(dirty){
+    const r=await fetchApi('PUT','/api/data',{rev,data:db});
+    if(r.status===200){const j=await r.json();rev=j.rev;base=clone(db);dirty=false;setConn(true)}
+    else if(r.status===409){const j=await r.json();db=merge3(base,db,j.data);rev=j.rev;base=clone(normalize(j.data));localCache();merged=true}
+    else throw new Error('HTTP '+r.status)}}
+  catch(e){setConn(false);dirty=true;clearTimeout(pushT);pushT=setTimeout(push,5000)}
+  finally{pushing=false}
+  if(merged)refreshUI()}
+async function poll(){if(pushing)return;if(dirty){push();return}
+  try{const r=await fetchApi('GET','/api/rev');const j=await r.json();setConn(true);
+    if(j.rev!==rev){const r2=await fetchApi('GET','/api/data');const d=await r2.json();rev=d.rev;if(d.data){db=normalize(d.data);base=clone(db);localCache()}refreshUI()}}
+  catch(e){setConn(false)}}
+async function init(){
+  if(location.protocol.startsWith('http')){
+    try{const r=await fetchApi('GET','/api/data');
+      if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const d=await r.json();SRV=true;rev=d.rev;
+        if(d.data){db=normalize(d.data);base=clone(db);localCache()}else{base=normalize({});dirty=true}}}
+    catch(e){SRV=false}}
+  render();setConn(true);
+  if(SRV){setInterval(poll,4000);if(dirty)push()}}
 const hhmm=d=>d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)}
-function kaydet(){save();if(!lastSave)return;dl('json');toast('✔ Kaydedildi ('+hhmm(lastSave)+') — yedek dosyası indirildi')}
+async function kaydet(){save();if(!lastSave)return;if(SRV){clearTimeout(pushT);dirty=true;await push()}
+  dl('json');toast(SRV&&!online?'⚠ Sunucuya ulaşılamadı; bilgisayara kaydedildi, bağlantı gelince gönderilecek':'✔ Kaydedildi ('+hhmm(lastSave)+') — yedek dosyası indirildi')}
 function updateHdr(){const d=today();const n=db.sales.filter(s=>ld(s.tarih)===d).reduce((t,s)=>t+s.toplam,0);
   $('#ciro').textContent='Bugünkü ciro: '+TL(n)+(lastSave?' · kayıt '+hhmm(lastSave):'')}
 let tab='kasa',editId=null,prefill=null,priceOnly=false;
@@ -101,11 +159,26 @@ const find=id=>db.products.find(p=>p.id===id);
 const ld=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const today=()=>ld(new Date());
 
+/* ---------- ANA EKRAN: GÜNLÜK / AYLIK / YILLIK CİRO ---------- */
+const mk=(y,m,d)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function periodStats(from){const to=today();
+  const sales=db.sales.filter(x=>{const d=ld(x.tarih);return d>=from&&d<=to}).reduce((t,x)=>t+x.toplam,0);
+  let top=0,net=0,n=0;for(const [k,c] of Object.entries(db.closings||{}))if(k>=from&&k<=to){const v=clv(c);top+=v.top;net+=v.net;n++}
+  return{sales,top,net,n}}
+function ozet(){const t=new Date(),y=t.getFullYear(),m=t.getMonth()+1;
+  const ay=t.toLocaleDateString('tr-TR',{month:'long'}),ocak=new Date(y,0,1).toLocaleDateString('tr-TR',{month:'long'});
+  const P=[['BUGÜN',today(),t.toLocaleDateString('tr-TR',{day:'numeric',month:'long'})],
+           ['BU AY',mk(y,m,1),`1 ${ay} ${y} → bugün`],['BU YIL',mk(y,1,1),`1 ${ocak} ${y} → bugün`]];
+  return `<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-bottom:12px">`+P.map(([a,f,l])=>{const st=periodStats(f);
+    const main=st.n?st.top:st.sales;
+    return `<div class="card stat" style="margin:0"><span><b>${a}</b> · ${l}</span><b style="font-size:28px">${TL(main)}</b>
+     <span>${st.n?`Toplanan para (${st.n} gün kapanışı)<br>Net karımız: <b>${TL(st.net)}</b><br>Kasa satışları: ${TL(st.sales)}`:'Kasa satışlarından<br>(henüz gün kapanışı girilmedi)'}</span></div>`}).join('')+`</div>`}
+
 /* ---------- KASA ---------- */
 let cart=[],iade=false,cn=0;
 function kasa(){
   const hz=db.products.filter(p=>p.hizli);
-  $('#app').innerHTML=`<div class="grid g2"><div>
+  $('#app').innerHTML=`${ozet()}<div class="grid g2"><div>
   <div class="card"><label>Barkod veya ürün adı</label>
     <input id="q" placeholder="Barkodu okutun / ürün adı yazın" autofocus autocomplete="off">
     <div class="res" id="res" hidden></div>
@@ -174,7 +247,7 @@ function sell(){
   const m=iade?-1:1;
   const items=cart.map(c=>({id:c.id,ad:c.ad,adet:c.adet*m,fiyat:c.fiyat,alis:c.alis,kat:c.kat,kdv:c.kdv,birim:c.birim}));
   items.forEach(i=>{const p=i.id&&find(i.id);if(p)p.stok=+Math.max(0,p.stok-i.adet).toFixed(3)});
-  const s={no:db.seq++,tarih:new Date().toISOString(),odeme:$('#odeme').value,iade,items,toplam:items.reduce((t,i)=>t+i.adet*i.fiyat,0)};
+  const s={uid:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),no:db.seq++,tarih:new Date().toISOString(),odeme:$('#odeme').value,iade,items,toplam:items.reduce((t,i)=>t+i.adet*i.fiyat,0)};
   db.sales.push(s);save();cart=[];iade=false;kasa();
   alert(`${s.iade?'İade':'Satış'} #${s.no} tamamlandı: ${TL(s.toplam)} (${s.odeme})`);
 }
@@ -414,6 +487,8 @@ function yedek(){
   <tr><td><b>Etiket yazıcı</b></td><td>Xprinter XP-470B (termal barkod yazıcı) — "Etiket" sekmesi, yazıcının Windows sürücüsü üzerinden basar.</td></tr>
   <tr><td><b>Barkod okuyucu</b></td><td>Perkon Tiger Q22 — USB klavye gibi çalışır, okutunca barkodu yazıp Enter gönderir. Kasa sekmesinde okutunca ürün adı, fiyat ve stok bilgisi çıkar; ekstra sürücü veya ayar gerekmez.</td></tr></table>
   <p class="muted">Not: Bu program yazarkasaya fiş göndermez; resmi fişi yazarkasadan kesmeye devam edin. Ürünleri iki sisteme tek tek girmemek için aşağıdaki CSV (Excel) aktarımını kullanın.</p></div>
+  <div class="card"><h3 style="margin-top:0">Birden fazla bilgisayar</h3>
+  <p>${SRV?`<b>🟢 Sunucu modu:</b> Bu bilgisayar ortak veriye bağlı. Diğer bilgisayarlarda tarayıcıya şu adresi yazın: <code>${esc(location.host)}</code> (sunucu bilgisayarın IP adresiyle; adresler Marketim penceresinde yazar). Her yerden değişiklik yapılır, hepsi anında eşitlenir.`:`<b>💻 Tek bilgisayar modu:</b> Veriler yalnız bu tarayıcıda. Birden fazla bilgisayarda kullanmak için <b>Marketim.exe</b>'yi ana bilgisayarda çalıştırıp diğer bilgisayarlarda onun adresini açın (KURULUM.txt).`}</p></div>
   <div class="card"><h3 style="margin-top:0">Ürün listesi (CSV / Excel)</h3><div class="row">
   <div><button class="b" onclick="dlUrun()">Ürünleri indir (CSV)</button></div>
   <div><label>Ürünleri içe aktar (CSV)</label><input type="file" accept=".csv,.txt" onchange="importCSV(this.files[0])"></div></div>
@@ -429,9 +504,9 @@ function dl(t){let c,n,m;
   if(t==='json'){c=JSON.stringify(db,null,1);n=`market-yedek-${today()}.json`;m='application/json'}
   else{c='﻿No;Tarih;Ödeme;Ürün;Adet;Fiyat;Tutar\n'+db.sales.flatMap(s=>s.items.map(i=>[s.no,s.tarih,s.odeme,i.ad.replace(/;/g,','),i.adet,i.fiyat,(i.adet*i.fiyat).toFixed(2)].join(';'))).join('\n');n=`satislar-${today()}.csv`;m='text/csv'}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:m}));a.download=n;a.click()}
-function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.products)||!Array.isArray(d.sales))throw 0;if(confirm('Mevcut veriler yedekle değiştirilsin mi?')){db=d;save();go('urun')}}catch(e){alert('Geçersiz yedek dosyası.')}};r.readAsText(f)}
+function restore(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.products)||!Array.isArray(d.sales))throw 0;if(confirm('Mevcut veriler yedekle değiştirilsin mi?')){db=normalize(d);save();go('urun')}}catch(e){alert('Geçersiz yedek dosyası.')}};r.readAsText(f)}
 
-render();
+init();
 </script>
 </body>
 </html>

@@ -1,0 +1,33 @@
+MARKETİM PROGRAMI — WINDOWS KURULUM
+
+A) TEK BİLGİSAYAR (en basit)
+  index.html dosyasına çift tıklayın (Chrome veya Edge ile açılır). Veriler o tarayıcıda saklanır.
+  Her akşam üstteki "Kaydet" düğmesine basıp yedek dosyasını saklayın.
+
+B) BİRDEN FAZLA BİLGİSAYAR (aynı veri, hepsinden görülür ve değiştirilir)
+  1) Ana bilgisayara (kasa/dükkandaki sürekli açık olan) bu klasörü kopyalayın.
+  2) Marketim.exe dosyasına çift tıklayın.
+     - Windows "bilinmeyen yayıncı" uyarısı verirse: "Ek bilgi" > "Yine de çalıştır".
+     - Güvenlik duvarı sorarsa: "Özel ağlar" için İzin ver'e basın.
+  3) Açılan siyah pencerede adresler yazar, örneğin:  http://192.168.1.25:8080
+     Ana bilgisayarda tarayıcı kendiliğinden açılır.
+  4) Diğer bilgisayarlarda Chrome/Edge'e o adresi yazın. Aynı market verisi açılır;
+     bir bilgisayarda yapılan değişiklik birkaç saniyede diğerlerinde görünür.
+  5) Siyah pencereyi KAPATMAYIN. Kapanırsa diğer bilgisayarlar bağlanamaz.
+     Bilgisayar açılınca kendiliğinden başlasın isterseniz Marketim.exe'nin kısayolunu
+     Başlat > Başlangıç klasörüne (Win+R > shell:startup) koyun.
+
+  Veriler Marketim.exe'nin yanındaki veri.json dosyasında durur.
+  Yanındaki "yedek" klasörüne her gün otomatik yedek alınır (son 60 gün).
+
+  Şifre koymak için (isteğe bağlı): kısayolun "Hedef" kutusuna sonuna boşluk bırakıp  -sifre 1234  ekleyin.
+  Port değiştirmek için:  -port 9000
+
+  Önceden tek bilgisayarda girdiğiniz veri varsa: eski ekranda Cihaz / Yedek > "Yedeği indir",
+  sonra sunucu adresinde Cihaz / Yedek > "Yedekten geri yükle" ile aktarın.
+
+  Bağlantı koparsa (kablo/wifi) program çalışmaya devam eder, ekranda 🔴 yazar;
+  bağlantı gelince değişiklikler otomatik birleştirilip gönderilir.
+
+  UYARI: Bu sunucu yalnız market içi ağ içindir; internete doğrudan açmayın.
+  Evden/başka şubeden erişmek için VPN (ör. Tailscale) kullanın.
