@@ -119,6 +119,7 @@ ipcMain.handle('backup', (e, json) => {
   atomicWrite(f, json);
   return f;
 });
+ipcMain.handle('printers', async () => { try { return (await win.webContents.getPrintersAsync()).map((x) => ({ ad: x.name, varsayilan: !!x.isDefault })); } catch (e) { return []; } });
 // Hatırlatma: Windows bildirimi + pencereyi öne getir
 ipcMain.on('attn', (e, title, body) => {
   try { if (Notification.isSupported()) new Notification({ title, body }).show(); } catch (err) {}

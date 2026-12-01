@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('marketim', {
   saveSync: (json) => ipcRenderer.sendSync('saveSync', json),
   backup: (json) => ipcRenderer.invoke('backup', json),
   refocus: () => ipcRenderer.send('refocus'),
+  printers: () => ipcRenderer.invoke('printers'),
   attn: (t, b) => ipcRenderer.send('attn', t, b),
   onChanged: (cb) => ipcRenderer.on('changed', () => cb()),
 });

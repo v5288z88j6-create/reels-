@@ -107,3 +107,12 @@ FATURA → STOK, KÂR MARJI, SATIŞ FİYATI BELİRLE, AYAZ "İADE VAR"
    - Kâr marjları: Stok sekmesinde kategoriye göre (hazır: Temel gıda %15, Muh. gıda %15, Temizlik %25). Satış = alış × (1+marj), 0,50 TL'ye yukarı yuvarlanır.
    - Her üründe "💲 Satış belirle" (Ürünler ve Fiyat Listesi), ürün formunda "💲 Marjla belirle", Stok girişinde "Satış fiyatını kâr marjıyla belirle" kutusu.
    - AYAZ YUMURTA bildiriminde ve "Bugün beklenen" listesinde kırmızı "⚠ İADE VAR" düğmesi vardır (başka toptancıya da toptancı ayarından verilebilir).
+
+BUTON EKLE / DEĞİŞTİR / SİL, YUVARLAMA, SÜTUN-SATIR AYARI, CİHAZ TESTİ
+   - Kasa ekranında "➕ BUTON EKLE": ürün adı, fiyat, birim, barkod, grup, bölüm, KDV, fotoğraf. "✏ ÜRÜNLERİ DÜZENLE" açıkken bir butona basınca
+     adı, fiyatı, barkodu, fotoğrafı değiştirilir; "Butonu ekrandan kaldır" (ürün listede kalır) veya "Ürünü sil" düğmeleri vardır.
+   - Satış fiyatı yuvarlama: Stok sekmesi > "Satış fiyatı yuvarlama" (Akıllı / 0,50 / 1 / 5 / 10 / 25 TL). Hesaplanan fiyat HER ZAMAN yukarı taşınır.
+     Ürün formundaki "Satış fiyatını ben yazarım" işaretli ürünlerin fiyatı otomatik belirlemede değişmez (elle yazılan fiyatlar da kilitlenir).
+   - Barkod yazılınca/okutulunca (Ürünler formu, Stok girişi, Kasa) kayıtlı ürün tanınır; aynı barkod ikinci ürüne verilemez.
+   - Tablolarda başlık kenarını sürükleyerek sütun genişliği, ilk başlık hücresinin alt kenarını sürükleyerek satır yüksekliği ayarlanır (çift tık: sıfırla); ayar saklanır.
+   - Cihaz / Yedek > "Cihaz testi": barkod okuyucu testi, bilgisayardaki yazıcıları listeleme (Xprinter XP-470B bulundu/bulunamadı), test etiketi.

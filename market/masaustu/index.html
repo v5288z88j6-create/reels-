@@ -131,6 +131,10 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:#000;col
 .bekb{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;padding:2px 0}
 .kirmizi{background:#d4141c;color:#fff;border:2px solid #fff;border-radius:8px;padding:8px 12px;font-weight:800}
 button.kirmizi{background:#d4141c!important;color:#fff!important;border:2px solid #fff!important;font-weight:800}
+th{position:relative}
+.rz{position:absolute;top:0;right:-3px;bottom:0;width:9px;cursor:col-resize;z-index:3}.rz:hover,.rz.on{background:rgba(255,212,0,.55)}
+.rzr{position:absolute;left:0;right:0;bottom:-3px;height:7px;cursor:row-resize;z-index:3}.rzr:hover{background:rgba(255,212,0,.55)}
+table[data-rh] td{height:var(--rh)}
 .bar{height:10px;background:var(--pri);border-radius:5px}
 </style>
 </head>
@@ -221,7 +225,7 @@ function closeDlg(){const d=$('#dlg');d.style.display='none';d.innerHTML=''}
 let LAY={};try{LAY=JSON.parse(localStorage.getItem('marketim_layout'))||{}}catch(e){}
 LAY.size=LAY.size||{};LAY.order=LAY.order||{};LAY.col=LAY.col||{};
 const saveLay=()=>{try{localStorage.setItem('marketim_layout',JSON.stringify(LAY))}catch(e){}};
-function layReset(){LAY={size:{},order:{},col:{}};saveLay();render();toast('Panel düzeni sıfırlandı')}
+function layReset(){LAY={size:{},order:{},col:{},cols:{},rows:{}};saveLay();render();toast('Panel düzeni sıfırlandı')}
 let ZOOM=1;try{ZOOM=parseFloat(localStorage.getItem('marketim_zoom'))||1}catch(e){}
 function zoom(d){ZOOM=Math.min(1.8,Math.max(0.6,+(ZOOM+d).toFixed(2)));document.body.style.zoom=ZOOM;try{localStorage.setItem('marketim_zoom',ZOOM)}catch(e){}}
 let dragCard=null;
@@ -272,6 +276,22 @@ function padKey(k){const i=padInp;if(!i)return;
   i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}
 document.addEventListener('focusin',e=>{const t=e.target;if(t.tagName==='INPUT'&&t.dataset.num!==undefined){padInp=t;const p=$('#npad');if(p)p.style.display='block'}else if(!(t.closest&&t.closest('#npad')))padHide()});
 new MutationObserver(()=>{document.querySelectorAll('input[type=number]').forEach(i=>{i.dataset.num='';i.type='text';i.inputMode='decimal'})}).observe(document.documentElement,{childList:true,subtree:true});
+LAY.cols=LAY.cols||{};LAY.rows=LAY.rows||{};
+function applyCols(tb,w){tb.querySelectorAll(':scope>colgroup').forEach(c=>c.remove());const cg=document.createElement('colgroup');w.forEach(x=>{const c=document.createElement('col');c.style.width=x+'px';cg.appendChild(c)});tb.prepend(cg);tb.style.tableLayout='fixed';tb.style.width=w.reduce((a,b)=>a+b,0)+'px'}
+function setRowH(tb,h){tb.dataset.rh='1';tb.style.setProperty('--rh',h+'px')}
+function tableEnhance(){const app=$('#app');if(!app)return;
+  app.querySelectorAll('table').forEach((tb,ti)=>{if(tb.dataset.rz)return;const hr=tb.querySelector('tr');if(!hr)return;const ths=[...hr.children];if(!ths.length||ths.some(c=>c.tagName!=='TH'))return;
+    tb.dataset.rz='1';const key=tab+':t'+ti;const sv=LAY.cols[key];if(sv&&sv.length===ths.length)applyCols(tb,sv);if(LAY.rows[key])setRowH(tb,LAY.rows[key]);
+    ths.forEach((th,i)=>{const h=document.createElement('span');h.className='rz noprint';h.title='Sütun genişliği: sürükleyin (çift tık: sıfırla)';th.appendChild(h);
+      h.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();h.classList.add('on');const z=ZOOM||1;const w=ths.map(t=>t.getBoundingClientRect().width/z);applyCols(tb,w);const x0=e.clientX,w0=w[i];
+        const mv=ev=>{w[i]=Math.max(40,w0+(ev.clientX-x0)/z);tb.querySelector(':scope>colgroup').children[i].style.width=w[i]+'px';tb.style.width=w.reduce((a,b)=>a+b,0)+'px'};
+        const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);h.classList.remove('on');LAY.cols[key]=w.map(Math.round);saveLay()};addEventListener('mousemove',mv);addEventListener('mouseup',up)});
+      h.addEventListener('dblclick',e=>{e.stopPropagation();delete LAY.cols[key];saveLay();tb.querySelectorAll(':scope>colgroup').forEach(c=>c.remove());tb.style.tableLayout='';tb.style.width=''})});
+    const r=document.createElement('span');r.className='rzr noprint';r.title='Satır yüksekliği: yukarı/aşağı sürükleyin (çift tık: sıfırla)';ths[0].appendChild(r);
+    r.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();const z=ZOOM||1,y0=e.clientY,row=tb.querySelectorAll('tr')[1],h0=row?row.getBoundingClientRect().height/z:32;
+      const mv=ev=>setRowH(tb,Math.max(22,Math.round(h0+(ev.clientY-y0)/z)));const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);LAY.rows[key]=parseFloat(tb.style.getPropertyValue('--rh'));saveLay()};addEventListener('mousemove',mv);addEventListener('mouseup',up)});
+    r.addEventListener('dblclick',e=>{e.stopPropagation();delete LAY.rows[key];saveLay();tb.removeAttribute('data-rh');tb.style.removeProperty('--rh')})})}
+new MutationObserver(()=>{clearTimeout(tableEnhance.t);tableEnhance.t=setTimeout(tableEnhance,60)}).observe(document.documentElement,{childList:true,subtree:true});
 async function init(){padBuild();document.body.style.zoom=ZOOM;
   if(DESK){syncInfo=await DESK.info();if(!syncInfo.klasor){await setupScreen();syncInfo=await DESK.info()}
     try{await syncAll()}catch(e){setConn(false)}
@@ -372,19 +392,29 @@ function kp(k){const q=$('#q');if(!q)return;if(k==='ENTER'){scan(q.value);return
   if(k==='SİL'){q.value=q.value.slice(0,-1)}else q.value+=k;q.dispatchEvent(new Event('input'));q.focus()}
 function fotoOku(f){return new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=260,k=Math.min(1,m/Math.max(im.width,im.height));
   const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(f)})}
-function urunFoto(id){const p=find(id);if(!p)return;tmpFoto=undefined;const d=$('#dlg');d.style.display='flex';
-  d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 10px">✏ ${esc(p.ad)}</h3>
+let _fid=null;
+function urunFoto(id){const p=id?find(id):null;if(id&&!p)return;_fid=id;tmpFoto=undefined;const d=$('#dlg');d.style.display='flex';const g0=p?.grup||grup;
+  d.innerHTML=`<div class="lbox" style="text-align:left;max-width:640px"><h3 style="margin:0 0 10px">${p?'✏ Butonu / ürünü değiştir':'➕ Buton ekle'}</h3>
    <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
-    <div id="fprev" class="tile" style="width:150px;height:150px;flex:0 0 150px;cursor:default">${p.foto?`<img src="${p.foto}" style="height:110px">`:`<div class="nm0">${esc(p.ad)}</div>`}</div>
-    <div style="flex:1;min-width:200px"><label>Satış fiyatı ₺</label><input id="fp" type="number" step="0.01" min="0" value="${p.fiyat}" style="font-size:20px;text-align:left;margin:0 0 10px">
-     <label>Fotoğraf</label><input type="file" id="ff" accept="image/*" style="font-size:14px;margin:0 0 8px">
-     <button class="s" onclick="tmpFoto='';$('#fprev').innerHTML='<div class=nm0>${esc(p.ad).replace(/'/g,'')}</div>'">Fotoğrafı kaldır</button></div></div>
-   <p style="text-align:right;margin:14px 0 0"><button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="urunFotoKaydet(${p.id})">Kaydet</button></p></div>`;
-  $('#ff').onchange=async e=>{const f=e.target.files[0];if(!f)return;tmpFoto=await fotoOku(f);$('#fprev').innerHTML=`<img src="${tmpFoto}" style="height:110px">`};
-  setTimeout(()=>{const i=$('#fp');i.focus();i.select()},40)}
-function urunFotoKaydet(id){const p=find(id);if(!p)return;const v=num($('#fp').value);if(isNaN(v)||v<0)return alert('Geçerli bir fiyat girin.');
-  p.fiyat=v;if(tmpFoto!==undefined){if(tmpFoto)p.foto=tmpFoto;else delete p.foto}
-  save();closeDlg();toast('✔ '+p.ad+' güncellendi');refreshUI()}
+    <div id="fprev" class="tile" style="width:140px;height:140px;flex:0 0 140px;cursor:default">${p?.foto?`<img src="${p.foto}" style="height:100px">`:`<div class="nm0">${esc(p?.ad||'Yeni ürün')}</div>`}</div>
+    <div style="flex:1;min-width:240px"><label>Ürün adı</label><input id="fa" value="${esc(p?.ad||'')}" style="text-align:left;margin:0 0 6px;font-size:16px">
+     <div class="row"><div><label>Satış fiyatı ₺</label><input id="fp" type="number" step="0.01" min="0" value="${p?p.fiyat:''}" style="margin:0;font-size:18px"></div><div><label>Birim</label><select id="fb" style="margin:0"><option ${p?.birim!=='KG'?'selected':''}>ADET</option><option ${p?.birim==='KG'?'selected':''}>KG</option></select></div></div>
+     <label style="margin-top:6px">Barkod</label><div style="display:flex;gap:4px"><input id="fk" value="${esc(p?.barkod||'')}" style="text-align:left;margin:0" onkeydown="if(event.key==='Enter')fBarkodTani()"><button class="s" type="button" onclick="$('#fk').value=genBarkod()">Üret</button></div>
+     <div class="row" style="margin-top:6px"><div><label>Grup</label><select id="fg" style="margin:0">${gruplar().map(x=>`<option ${x===g0?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div><label>Bölüm</label><select id="fc" style="margin:0">${KATS.map(k=>`<option ${(p?.kat||'TEMEL GIDA')===k?'selected':''}>${k}</option>`).join('')}</select></div><div><label>KDV %</label><select id="fv" style="margin:0">${[1,10,20].map(k=>`<option ${(p?.kdv??10)===k?'selected':''}>${k}</option>`).join('')}</select></div></div>
+     <label style="margin-top:6px">Fotoğraf</label><input type="file" id="ff" accept="image/*" style="font-size:14px;margin:0 0 6px"><button class="s" onclick="tmpFoto='';$('#fprev').innerHTML='<div class=nm0>Foto yok</div>'">Fotoğrafı kaldır</button></div></div>
+   <p style="text-align:right;margin:14px 0 0;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${p?`<button class="s" onclick="butonKaldir(${p.id})">Butonu ekrandan kaldır</button><button class="s d" onclick="urunTamSil(${p.id})">🗑 Ürünü sil</button>`:''}<button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="urunFotoKaydet(${p?p.id:'null'})">Kaydet</button></p></div>`;
+  $('#ff').onchange=async e=>{const f=e.target.files[0];if(!f)return;tmpFoto=await fotoOku(f);$('#fprev').innerHTML=`<img src="${tmpFoto}" style="height:100px">`};
+  setTimeout(()=>{const i=$(p?'#fp':'#fa');i.focus();i.select&&i.select()},40)}
+function fBarkodTani(){const v=$('#fk').value.trim();const o=v&&db.products.find(x=>x.barkod===v&&x.id!==_fid);if(o)toast('⚠ Bu barkod zaten kayıtlı: '+o.ad+' ('+TL(o.fiyat)+')');else if(v)toast('Barkod yeni — kaydedebilirsiniz')}
+function urunFotoKaydet(id){const p=id?find(id):null;const ad=$('#fa').value.trim(),v=num($('#fp').value),bk=$('#fk').value.trim();
+  if(!ad)return alert('Ürün adını yazın.');if(isNaN(v)||v<0)return alert('Geçerli bir satış fiyatı girin.');
+  const o=db.products.find(x=>bk&&x.barkod===bk&&x.id!==id);if(o)return alert(`Bu barkod başka üründe kayıtlı: ${o.ad}`);
+  const f={ad,fiyat:v,birim:$('#fb').value,barkod:bk,grup:$('#fg').value,kat:$('#fc').value,kdv:+$('#fv').value};
+  if(p){if(Math.abs(p.fiyat-v)>0.001)p.elle=true;Object.assign(p,f);if(tmpFoto!==undefined){if(tmpFoto)p.foto=tmpFoto;else delete p.foto}}
+  else{const n={id:Date.now()+Math.floor(Math.random()*1000),alis:0,stok:0,kritik:5,hizli:true,...f};if(tmpFoto)n.foto=tmpFoto;db.products.push(n)}
+  save();closeDlg();toast(p?'✔ '+ad+' güncellendi':'✔ Buton eklendi: '+ad);refreshUI()}
+function butonKaldir(id){const p=find(id);if(!p)return;p.hizli=false;save();closeDlg();toast('Buton ekrandan kaldırıldı (ürün Ürünler listesinde duruyor)');refreshUI()}
+function urunTamSil(id){const p=find(id);if(!p||!confirm(`"${p.ad}" ürünü tamamen silinsin mi?`))return;db.products=db.products.filter(x=>x.id!==id);save();closeDlg();refreshUI()}
 function barkodsuzDialog(){const d=$('#dlg');d.style.display='flex';
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 10px">Barkodsuz satış</h3><div class="row">
    <div><label>Tutar ₺</label><input id="bt" type="number" step="0.01" min="0" style="font-size:22px;text-align:left;margin:0"></div>
@@ -399,6 +429,7 @@ function kasa(){
     ${gruplar().map(g=>`<button class="${g===grup?'on':''}" onclick="setGrup('${g}')">${esc(g)}</button>`).join('')}
     <button onclick="barkodsuzDialog()">BARKODSUZ</button>
     <button class="${duz?'on':''}" onclick="duz=!duz;kasa()">✏ ÜRÜNLERİ DÜZENLE</button>
+    <button style="background:#35d0ff;color:#000" onclick="urunFoto(null)">➕ BUTON EKLE</button>
     <button onclick="sigaraDialog()">🚬 SİGARA FİYATLARI</button>
    </div>
    <div>
@@ -503,7 +534,7 @@ function urun(){
   <form id="f" class="row">
    <div style="flex:2"><label>Ürün adı *</label><input name="ad" required value="${esc(e.ad)}"></div>
    <div><label>Kategori (ÖKC bölümü)</label><select name="kat">${KATS.map(k=>`<option ${e.kat===k?'selected':''}>${k}</option>`).join('')}</select></div>
-   <div><label>Barkod</label><div style="display:flex;gap:4px"><input name="barkod" value="${esc(e.barkod)}"><button type="button" class="s" title="Barkodsuz ürün için iç barkod üret" onclick="this.form.barkod.value=genBarkod()">Üret</button></div></div>
+   <div><label>Barkod</label><div style="display:flex;gap:4px"><input name="barkod" value="${esc(e.barkod)}" onkeydown="if(event.key==='Enter'){event.preventDefault();barkodTani(this.value)}" onchange="barkodTani(this.value)"><button type="button" class="s" title="Barkodsuz ürün için iç barkod üret" onclick="this.form.barkod.value=genBarkod()">Üret</button></div></div>
    <div><label>Alış ₺</label><input name="alis" type="number" step="0.01" min="0" value="${e.alis??''}"></div>
    <div><label>Birim</label><select name="birim"><option ${e.birim!=='KG'?'selected':''}>ADET</option><option ${e.birim==='KG'?'selected':''}>KG</option></select></div>
    <div><label>KDV %</label><select name="kdv">${[1,10,20].map(k=>`<option ${(e.kdv??10)===k?'selected':''}>${k}</option>`).join('')}</select></div>
@@ -511,6 +542,7 @@ function urun(){
    <div><label>Stok</label><input name="stok" type="number" step="any" min="0" value="${e.stok??0}"></div>
    <div><label>Kritik stok</label><input name="kritik" type="number" step="any" min="0" value="${e.kritik??5}"></div>
    <div style="flex:0 0 100%;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="hizli" style="width:auto" ${e.hizli?'checked':''}> Kasada hızlı satış tuşu olarak göster</label>
+     <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="elle" style="width:auto" ${e.elle?'checked':''}> Satış fiyatını ben yazarım (otomatik belirleme değiştirmesin)</label>
      <span class="muted">Grup:</span><select name="grup" style="width:auto">${gruplar().map(g=>`<option ${(e.grup||'HIZLI SATIŞ')===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
    <div><button class="b">${editId?'Kaydet':'Ekle'}</button> ${editId?'<button type="button" class="s" onclick="editId=null;urun()">İptal</button>':''}</div>
   </form></div>
@@ -518,7 +550,7 @@ function urun(){
   $('#f').onsubmit=ev=>{ev.preventDefault();const d=Object.fromEntries(new FormData(ev.target));
     const bk=d.barkod.trim();
     if(bk&&db.products.some(p=>p.barkod===bk&&p.id!==editId)){alert('Bu barkod başka bir üründe kayıtlı.');return}
-    const o={ad:d.ad.trim(),kat:d.kat,barkod:bk,alis:num(d.alis)||0,fiyat:num(d.fiyat)||0,stok:num(d.stok||0)||0,kritik:num(d.kritik||0)||0,birim:d.birim,kdv:+d.kdv,hizli:!!d.hizli,grup:d.grup};
+    const o={ad:d.ad.trim(),kat:d.kat,barkod:bk,alis:num(d.alis)||0,fiyat:num(d.fiyat)||0,stok:num(d.stok||0)||0,kritik:num(d.kritik||0)||0,birim:d.birim,kdv:+d.kdv,hizli:!!d.hizli,grup:d.grup,elle:!!d.elle};
     if(editId)Object.assign(find(editId),o);else db.products.push({id:Date.now()+Math.floor(Math.random()*1000),...o});
     editId=null;save();urun()};
   listProducts();
@@ -529,6 +561,11 @@ function listProducts(){const v=($('#ara')?.value||'').toLowerCase();
    l.map(p=>`<tr ondblclick="editId=${p.id};urun();scrollTo(0,0)" title="Değiştirmek için çift tıklayın"><td>${p.foto?`<img src="${p.foto}" style="height:26px;width:26px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">`:''}${esc(p.ad)}</td><td>${esc(p.kat||'-')}</td><td>${esc(p.barkod)}</td><td class="r">${TL(p.alis)}</td><td class="r">${TL(p.fiyat)}</td>
    <td class="r">${p.stok<=p.kritik?`<span class="tag">${p.stok}</span>`:p.stok}</td>
    <td class="r"><button class="s" onclick="satisDialog(${p.id})">💲 Satış belirle</button> <button class="s" onclick="editId=${p.id};urun();scrollTo(0,0)">Düzenle</button> <button class="s d" onclick="delP(${p.id})">Sil</button></td></tr>`).join('')+'</table>':'<p class="muted">Ürün yok. Yukarıdan ekleyin.</p>'}
+function barkodTani(v){v=String(v||'').trim();if(!v)return;const o=db.products.find(x=>x.barkod===v);if(!o)return;
+  if(editId&&editId===o.id)return;if(editId&&editId!==o.id){alert(`Bu barkod başka üründe kayıtlı: ${o.ad}`);return}
+  editId=o.id;urun();toast('✔ Kayıtlı ürün tanındı: '+o.ad+' — fiyat '+TL(o.fiyat)+', stok '+o.stok)}
+function stokBarkod(v){v=v.trim();if(!v)return;const o=db.products.find(x=>x.barkod===v)||(()=>{const m=db.products.filter(x=>x.ad.toLowerCase().includes(v.toLowerCase()));return m.length===1?m[0]:null})();
+  if(!o)return toast('Ürün bulunamadı: '+v);$('#sp').value=o.id;toast('✔ '+o.ad+' seçildi (stok '+o.stok+')');$('#sa').focus();$('#sa').select&&$('#sa').select()}
 function genBarkod(){let b;do{b='2'+String(Math.floor(Math.random()*1e11)).padStart(11,'0')}while(db.products.some(p=>p.barkod===b));
   const sum=[...b].reduce((t,c,i)=>t+(+c)*(i%2?3:1),0);return b+((10-sum%10)%10)}
 function delP(id){const p=find(id);if(confirm(`"${p.ad}" silinsin mi?`)){db.products=db.products.filter(x=>x.id!==id);save();urun()}}
@@ -576,7 +613,7 @@ function listPrices(){const l=priceRows();
    <td class="r"><input class="pr" type="number" step="0.01" min="0" value="${p.alis||0}" onchange="setPrice(${p.id},'alis',this.value)"></td>
    <td class="r"><input class="pr" type="number" step="0.01" min="0" value="${p.fiyat}" onchange="setPrice(${p.id},'fiyat',this.value)"></td>
    <td class="r ${p.fiyat<p.alis?'neg':''}">${TL(p.fiyat-(p.alis||0))}</td><td class="r">${pct(p)}</td><td class="r">${p.stok}</td><td class="r"><button class="s" onclick="satisDialog(${p.id})">💲 Belirle</button></td></tr>`).join('')+'</table>':'<p class="muted">Ürün yok.</p>'}
-function setPrice(id,k,v){const p=find(id);v=num(v);if(!p||isNaN(v)||v<0)return;p[k]=v;save();listPrices()}
+function setPrice(id,k,v){const p=find(id);v=num(v);if(!p||isNaN(v)||v<0)return;p[k]=v;if(k==='fiyat')p.elle=true;save();listPrices()}
 function priceWin(){const l=priceRows();const w=open('','_blank');if(!w)return alert('Açılır pencere engellendi, izin verin.');
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Fiyat Listesi</title><style>body{font-family:Arial,sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 8px;font-size:13px;text-align:left}th{background:#eee}.r{text-align:right}@media print{button{display:none}}</style>
   <button onclick="print()">Yazdır</button><h2>Ürün Fiyat Listesi — ${new Date().toLocaleDateString('tr-TR')}</h2>
@@ -1030,7 +1067,9 @@ function dlUrun(){const f=n=>String(n??'').replace('.',',');
 
 /* ---------- KÂR MARJI / SATIŞ FİYATI BELİRLE / FATURA ---------- */
 const marj=kat=>{const r=db.karMarj.find(x=>x.id===kat);return r&&r.yuzde>0?r.yuzde:0};
-const satisOner=(alis,yuzde)=>{const a=num(alis),y=num(yuzde);if(!(a>0)||isNaN(y)||y<0)return 0;return Math.ceil(a*(1+y/100)*2)/2}; // 0,50 TL'ye yukarı yuvarlar
+const yStep=()=>{const r=db.karMarj.find(x=>x.id==='__yuvarla');return r?r.yuzde:0};
+const satisOner=(alis,yuzde)=>{const a=num(alis),y=num(yuzde);if(!(a>0)||isNaN(y)||y<0)return 0;const v=a*(1+y/100);const st=yStep()||(v<20?0.5:v<100?1:5);return +(Math.ceil(+(v/st).toFixed(6))*st).toFixed(2)}; // yukarı yuvarlar (akıllı: <20 → 0,50 · 20-100 → 1 · 100+ → 5 TL)
+function yuvarSet(v){let r=db.karMarj.find(x=>x.id==='__yuvarla');if(!r){r={id:'__yuvarla',yuzde:0};db.karMarj.push(r)}r.yuzde=num(v)||0;save();toast('✔ Yuvarlama güncellendi')}
 function marjSet(kat,v){const y=num(v);let r=db.karMarj.find(x=>x.id===kat);if(!r){r={id:kat,yuzde:0};db.karMarj.push(r)}r.yuzde=isNaN(y)||y<0?0:y;save();toast(`✔ ${kat}: %${r.yuzde} kâr marjı`)}
 function satisDialog(id){const p=find(id);if(!p)return;const d=$('#dlg');d.style.display='flex';const m=marj(p.kat)||15;
   d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 4px">💲 Satış fiyatını belirle</h3><div class="muted" style="margin-bottom:8px">${esc(p.ad)} · ${esc(p.kat||'')}</div>
@@ -1041,9 +1080,9 @@ function satisDialog(id){const p=find(id);if(!p)return;const d=$('#dlg');d.style
    <p style="text-align:right;margin:14px 0 0"><button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="satisKaydet(${p.id})">Kaydet</button></p></div>`;
   sdHesap();setTimeout(()=>$('#sd_m')?.focus(),50)}
 function sdHesap(){const a=num($('#sd_a').value),m=num($('#sd_m').value),o=satisOner(a,m);if(o>0)$('#sd_s').value=o;
-  $('#sd_i').textContent=o>0?`${TL(a)} + %${m} kâr = ${TL(a*(1+m/100))} → 0,50 TL'ye yuvarlanır: ${TL(o)} (kâr ${TL(o-a)})`:''}
+  $('#sd_i').textContent=o>0?`${TL(a)} + %${m} kâr = ${TL(a*(1+m/100))} → yukarı yuvarlanır: ${TL(o)} (kâr ${TL(o-a)})`:''}
 function satisKaydet(id){const p=find(id),a=num($('#sd_a').value),sf=num($('#sd_s').value);if(!p||isNaN(sf)||!(sf>0))return alert('Satış fiyatı girin.');
-  if(!isNaN(a)&&a>=0)p.alis=a;p.fiyat=sf;const m=num($('#sd_m').value);if(!isNaN(m)&&m>0&&!marj(p.kat)){marjSet(p.kat||'DİĞER',m)}
+  if(!isNaN(a)&&a>=0)p.alis=a;p.fiyat=sf;p.elle=Math.abs(sf-satisOner(p.alis,num($('#sd_m').value)))>0.001;const m=num($('#sd_m').value);if(!isNaN(m)&&m>0&&!marj(p.kat)){marjSet(p.kat||'DİĞER',m)}
   save();closeDlg();toast(`✔ ${p.ad}: alış ${TL(p.alis)} → satış ${TL(sf)}`);refreshUI()}
 function formMarj(){const a=num(document.querySelector('[name=alis]').value),kat=document.querySelector('[name=kat]').value,m=marj(kat)||15;const o=satisOner(a,m);
   if(!(o>0))return alert('Önce alış fiyatını yazın.');document.querySelector('[name=fiyat]').value=o;toast(`%${m} kâr marjıyla satış: ${TL(o)}`)}
@@ -1062,7 +1101,7 @@ function faturaIce(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{
   const top={};let sf=0;
   L.forEach(x=>{let p=bul(x);if(!p){const kat=KATS.find(k=>norm(k)===norm(x.kat))||'TEMEL GIDA';p={id:Date.now()+Math.floor(Math.random()*1e6),ad:x.ad,kat,birim:/kg/i.test(x.birim)?'KG':'ADET',kdv:isNaN(x.kdv)?10:x.kdv,alis:0,fiyat:0,stok:0,kritik:5,hizli:false,barkod:x.bk||''};db.products.push(p)}
     p.stok=+(p.stok+x.adet).toFixed(3);if(x.alis>0)p.alis=x.alis;
-    if(x.satis>0){p.fiyat=x.satis;sf++}else if(mj&&p.alis>0&&marj(p.kat)>0){p.fiyat=satisOner(p.alis,marj(p.kat));sf++}
+    if(x.satis>0){p.fiyat=x.satis;sf++}else if(mj&&!p.elle&&p.alis>0&&marj(p.kat)>0){p.fiyat=satisOner(p.alis,marj(p.kat));sf++}
     if(x.top&&x.alis>0){const gun=x.tarih||today(),key=x.top.toLowerCase()+'|'+gun;const e=top[key]=top[key]||{ad:x.top,gun,kal:[],tutar:0};e.kal.push({ad:x.ad,adet:x.adet,fiyat:x.alis,tutar:x.alis*x.adet});e.tutar+=x.alis*x.adet}});
   let defter=0;Object.values(top).forEach(e=>{const t=db.toptancilar.find(z=>z.ad.toLowerCase()===e.ad.toLowerCase());if(!t)return;
     db.mallar.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tid:t.id,tarih:new Date().toISOString(),kul:me()?.ad,gun:e.gun,tutar:e.tutar,not:'Fatura: '+e.kal.map(k=>`${k.ad} ×${+k.adet}`).join(', '),kalemler:e.kal});defter++});
@@ -1073,7 +1112,7 @@ function faturaIce(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{
 function stok(){
   const low=db.products.filter(p=>p.stok<=p.kritik);
   $('#app').innerHTML=`<div class="card"><h3 style="margin-top:0">Stok Girişi (mal kabul)</h3>
-  <div class="row"><div style="flex:2"><label>Ürün</label><select id="sp">${db.products.map(p=>`<option value="${p.id}">${esc(p.ad)} (stok: ${p.stok})</option>`).join('')}</select></div>
+  <div class="row"><div><label>Barkod okut</label><input id="sbk" placeholder="okutun" onkeydown="if(event.key==='Enter'){stokBarkod(this.value);this.value=''}"></div><div style="flex:2"><label>Ürün</label><select id="sp">${db.products.map(p=>`<option value="${p.id}">${esc(p.ad)} (stok: ${p.stok})</option>`).join('')}</select></div>
   <div><label>Gelen adet</label><input id="sa" type="number" step="any" min="0" value="1"></div>
   <div><label>Yeni alış ₺ (ops.)</label><input id="sf" type="number" step="0.01" min="0"></div>
   <div><label style="display:flex;gap:6px;align-items:center;margin-top:18px;color:#fff"><input type="checkbox" id="smj" checked style="width:auto"> Satış fiyatını kâr marjıyla belirle</label></div>
@@ -1081,13 +1120,15 @@ function stok(){
   <div class="card"><h3 style="margin-top:0">🧾 Fatura girişi</h3><p class="muted" style="margin:0 0 8px">Fatura fotoğrafını bana gönderin: satırları okuyup hazır dosyayı (CSV) hazırlarım. Buradan yükleyince adetler stoğa girer, geliş (alış) fiyatı yazılır, satış fiyatı kategorinin kâr marjıyla belirlenir; toptancı adı yazılıysa toptancı defterine de işlenir.</p>
    <div class="row"><div><label>Fatura dosyası (CSV: Ad;Barkod;Kategori;Birim;KDV;Adet;Alış;Satış;Toptancı;Tarih)</label><input type="file" accept=".csv,.txt" onchange="faturaIce(this.files[0])"></div>
    <div><label style="display:flex;gap:6px;align-items:center;margin-top:18px;color:#fff"><input type="checkbox" id="fmj" checked style="width:auto"> Satış fiyatlarını kâr marjıyla belirle</label></div></div></div>
+  <div class="card"><h3 style="margin-top:0">Satış fiyatı yuvarlama</h3><div class="row"><div><label>Hesaplanan fiyat nasıl yukarı taşınsın?</label><select onchange="yuvarSet(this.value)" style="margin:0">${[[0,'Akıllı (20 TL altı 0,50 · 100 TL altı 1 TL · 100 TL üstü 5 TL)'],[0.5,'0,50 TL'],[1,'1 TL'],[5,'5 TL'],[10,'10 TL'],[25,'25 TL']].map(([v,l])=>`<option value="${v}" ${yStep()===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+   <p class="muted" style="margin:6px 0 0;font-size:12px">Örn. 112,50 → 115 TL (5 TL), 25 TL seçilirse 125 TL. Elle fiyat yazdığınız ürünler (ürün formunda “Satış fiyatını ben yazarım”) otomatik belirlemede değişmez.</p></div>
   <div class="card"><h3 style="margin-top:0">Kâr marjları (kategoriye göre)</h3><div class="row">${KATS.map(k=>`<div><label>${k} %</label><input class="pr" style="width:100%" type="number" step="0.5" min="0" value="${marj(k)||''}" placeholder="—" onchange="marjSet('${k}',this.value)"></div>`).join('')}</div>
-   <p class="muted" style="margin:6px 0 0;font-size:12px">Gıda %15, temizlik %25 hazır gelir. Satış = alış × (1 + marj), 0,50 TL'ye yukarı yuvarlanır. Boş bırakılan kategoride otomatik fiyat belirlenmez (örn. sigara listesi).</p></div>
+   <p class="muted" style="margin:6px 0 0;font-size:12px">Gıda %15, temizlik %25 hazır gelir. Satış = alış × (1 + marj), aşağıdaki yuvarlamayla yukarı taşınır. Boş bırakılan kategoride otomatik fiyat belirlenmez (örn. sigara listesi).</p></div>
   <div class="card"><h3 style="margin-top:0">Kritik Stok (${low.length})</h3>
   ${low.length?`<table><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Kritik</th></tr>${low.map(p=>`<tr><td>${esc(p.ad)}</td><td class="r"><span class="tag">${p.stok}</span></td><td class="r">${p.kritik}</td></tr>`).join('')}</table>`:'<p class="muted">Kritik seviyede ürün yok. 👍</p>'}</div>`}
 function stokEkle(){const p=find(+$('#sp').value);const a=num($('#sa').value);if(!p||!(a>0))return alert('Ürün ve adet seçin.');
   p.stok=+(p.stok+a).toFixed(3);const f=num($('#sf').value);if(f>0)p.alis=f;let msg=`✔ ${p.ad}: +${a} stoğa girdi`;
-  if($('#smj').checked&&p.alis>0&&marj(p.kat)>0){p.fiyat=satisOner(p.alis,marj(p.kat));msg+=` · satış ${TL(p.fiyat)} (%${marj(p.kat)} kâr)`}
+  if($('#smj').checked&&!p.elle&&p.alis>0&&marj(p.kat)>0){p.fiyat=satisOner(p.alis,marj(p.kat));msg+=` · satış ${TL(p.fiyat)} (%${marj(p.kat)} kâr)`}
   save();stok();toast(msg)}
 
 /* ---------- RAPOR ---------- */
@@ -1116,6 +1157,12 @@ function rapor(){
    ${tl.map(([n,a])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>${esc(n)}</span><b>${a}</b></div><div class="bar" style="width:${a/mx*100}%"></div></div>`).join('')||'<p class="muted">Veri yok.</p>'}</div></div></div>`}
 
 /* ---------- YEDEK ---------- */
+function cihazOku(v){v=v.trim();const o=v&&db.products.find(x=>x.barkod===v);
+  $('#bt1r').innerHTML=!v?'':`Okunan: <b>${esc(v)}</b> (${v.length} karakter, Enter ile bitti ✔)<br>${o?`<b style="color:var(--pri)">✔ Ürün tanındı: ${esc(o.ad)}</b> — ${TL(o.fiyat)}, stok ${o.stok}`:'Bu barkod kayıtlı değil (okuyucu çalışıyor).'}`;$('#bt1').focus()}
+async function yaziciListele(){const el=$('#yzl');if(!DESK||!DESK.printers){el.textContent='Yazıcı listesi yalnız masaüstü programında görünür.';return}
+  const L=await DESK.printers();el.innerHTML=L.length?L.map(x=>{const xp=/xprinter|xp-?470/i.test(x.ad);return `<div>${xp?'<b style="color:var(--pri)">✔ Etiket yazıcı bulundu:</b> ':'• '}${esc(x.ad)}${x.varsayilan?' (varsayılan)':''}</div>`}).join('')+(L.some(x=>/xprinter|xp-?470/i.test(x.ad))?'':'<div class="kirmizi" style="margin-top:6px">Xprinter XP-470B bulunamadı — Windows\'a yazıcı sürücüsünü kurun ve USB kablosunu kontrol edin.</div>'):'Windows\'ta kurulu yazıcı bulunamadı.'}
+function testEtiket(){const w=open('','_blank');if(!w)return alert('Açılır pencere engellendi.');
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Test etiketi</title><style>@page{size:50mm 30mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;color:#000}.lb{width:50mm;height:30mm;padding:1.5mm 2mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between}.bc{width:100%;height:11mm}.bc rect{fill:#000}</style><div class="lb"><div style="font-weight:bold;font-size:10px">TEST ETİKETİ</div>${code128('1234567890')}<div style="font-size:8px;letter-spacing:1px">1234567890</div><div style="font-weight:bold;font-size:14px">12,50 ₺</div></div><script>onload=()=>print()<\/script>`);w.document.close()}
 function yedek(){
   $('#app').innerHTML=`<div class="card"><h3 style="margin-top:0">Cihazlarım</h3><table>
   <tr><td><b>Yazarkasa POS</b></td><td>Ingenico Move/5000F (ÖKC, KuveytTürk) — resmi fiş ve kart ödemesi bu cihazdan kesilir. Bölümler: ${KATS.join(', ')}.</td></tr>
@@ -1123,6 +1170,12 @@ function yedek(){
   <tr><td><b>Etiket yazıcı</b></td><td>Xprinter XP-470B (termal barkod yazıcı) — "Etiket" sekmesi, yazıcının Windows sürücüsü üzerinden basar.</td></tr>
   <tr><td><b>Barkod okuyucu</b></td><td>Perkon Tiger Q22 — USB klavye gibi çalışır, okutunca barkodu yazıp Enter gönderir. Kasa sekmesinde okutunca ürün adı, fiyat ve stok bilgisi çıkar; ekstra sürücü veya ayar gerekmez.</td></tr></table>
   <p class="muted">Not: Bu program yazarkasaya fiş göndermez; resmi fişi yazarkasadan kesmeye devam edin. Ürünleri iki sisteme tek tek girmemek için aşağıdaki CSV (Excel) aktarımını kullanın.</p></div>
+  <div class="card"><h3 style="margin-top:0">🔧 Cihaz testi</h3>
+   <div class="row"><div style="flex:2"><label>Barkod okuyucu testi — kutuya tıklayıp bir ürünü okutun</label><input id="bt1" placeholder="barkodu okutun…" onkeydown="if(event.key==='Enter'){cihazOku(this.value);this.value=''}"></div></div>
+   <div id="bt1r" class="muted" style="margin:6px 0">Henüz okutulmadı.</div>
+   <div class="row"><div><button class="s" onclick="yaziciListele()">🖨 Bilgisayardaki yazıcıları listele</button> <button class="s" onclick="testEtiket()">Test etiketi yazdır</button></div></div>
+   <div id="yzl" class="muted" style="margin-top:6px"></div>
+   <p class="muted" style="margin:8px 0 0;font-size:12px">Yazarkasa POS'a (Ingenico/KODPOS) program bağlanmaz; fişi o cihaz keser. Okuyucu klavye gibi, yazıcı Windows sürücüsü üzerinden çalışır.</p></div>
   <div class="card"><h3 style="margin-top:0">Google Drive eşitleme</h3>
   <p>${DESK?`Veri klasörü: <code>${esc(syncInfo?.klasor||'-')}</code><br>Bu bilgisayar: <b>${esc(syncInfo?.makine||'-')}</b> · Eşitlenen bilgisayar dosyası: <b>${nFiles}</b>${lastSync?' · Son eşitleme: '+hhmm(lastSync):''}`:'Masaüstü programında çalışmıyor; eşitleme yok.'}</p>
   <p class="muted">Her bilgisayarda aynı Google hesabıyla Google Drive for Desktop açık olmalı. Bir bilgisayardaki değişiklik, Drive eşitlemesi tamamlanınca (genelde birkaç saniye–dakika) diğerlerinde görünür. İki kasada aynı ürün aynı dakikada satılırsa stok sayısı kayabilir; ay sonunda stok sayımı yapın.</p>
