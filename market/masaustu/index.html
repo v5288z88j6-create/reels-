@@ -89,7 +89,7 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:#000;col
 .sepet .dh span{background:#000;color:var(--pri)}
 .gz{background:#000;color:var(--pri);border:2px solid var(--pri);border-radius:10px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
 .gz:hover{background:var(--blue);color:#fff}
-.kasa3{grid-template-columns:minmax(330px,1.1fr) minmax(420px,2.2fr) 160px;align-items:start}
+.kasa3{grid-template-columns:160px minmax(420px,2.2fr) minmax(330px,1.1fr);align-items:start}
 @media(max-width:1100px){.kasa3{grid-template-columns:1fr}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
 .tile{position:relative;background:#fff;color:#000;border:3px solid #7fa3ff;border-radius:8px;height:138px;cursor:pointer;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;user-select:none}
@@ -354,8 +354,11 @@ function barkodsuzDialog(){const d=$('#dlg');d.style.display='flex';
 function kasa(){
   $('#app').innerHTML=`<div class="noprint" style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px"><button class="b gsa" onclick="gunSonuAl()">🌙 GÜN SONU AL</button><button class="b gsa gdr" onclick="giderDialog()">➕ GİDER EKLE</button></div>${ozet()}
   <div class="grid kasa3 g3">
-   <div><div class="card sepet"><h3 style="margin-top:0">Sepet</h3><div id="cart"></div></div>
-    <div class="card"><h3 style="margin-top:0">Son 5 kayıt (fiş) <span class="muted" style="font-size:12px;font-weight:400">— detay için çift tıklayın</span></h3><div id="son5"></div></div></div>
+   <div class="card grp noprint">
+    ${gruplar().map(g=>`<button class="${g===grup?'on':''}" onclick="setGrup('${g}')">${esc(g)}</button>`).join('')}
+    <button onclick="barkodsuzDialog()">BARKODSUZ</button>
+    <button class="${duz?'on':''}" onclick="duz=!duz;kasa()">✏ ÜRÜNLERİ DÜZENLE</button>
+   </div>
    <div>
     <div class="card"><div class="kp noprint">${['1','2','3','4','5','6','7','8','9','0',',','ENTER','SİL'].map(k=>`<button onclick="kp('${k}')">${k}</button>`).join('')}</div>
      <input id="q" placeholder="Barkodu okutun / ürün adı yazın" autofocus autocomplete="off">
@@ -363,11 +366,8 @@ function kasa(){
     <div class="card" id="info"><p class="muted" style="margin:0">Barkodu okutun: ürün adı, fiyat ve stok bilgisi burada görünür.</p></div>
     <div class="card"><h3 style="margin-top:0">${esc(grup)}${duz?' <span class="tag">DÜZENLEME MODU: ürüne basın → fotoğraf / fiyat</span>':''}</h3>${tiles()}</div>
    </div>
-   <div class="card grp noprint">
-    ${gruplar().map(g=>`<button class="${g===grup?'on':''}" onclick="setGrup('${g}')">${esc(g)}</button>`).join('')}
-    <button onclick="barkodsuzDialog()">BARKODSUZ</button>
-    <button class="${duz?'on':''}" onclick="duz=!duz;kasa()">✏ ÜRÜNLERİ DÜZENLE</button>
-   </div></div>`;
+   <div><div class="card sepet"><h3 style="margin-top:0">Sepet</h3><div id="cart"></div></div>
+    <div class="card"><h3 style="margin-top:0">Son 5 kayıt (fiş) <span class="muted" style="font-size:12px;font-weight:400">— detay için çift tıklayın</span></h3><div id="son5"></div></div></div></div>`;
   const q=$('#q');
   q.oninput=()=>{const v=q.value.trim().toLowerCase();const r=$('#res');
     if(!v){r.hidden=true;return}
