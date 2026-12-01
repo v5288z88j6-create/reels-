@@ -133,3 +133,6 @@ TOPTANCILAR EKRANI (yeni düzen)
    - Toptancının adına tıklayınca: GÜNCEL BORÇ, hangi malların ödenmediği (en eski faturadan başlayarak), geçmiş ödemeler, alınan ürünler (adet ve tutar) ve defter.
 
 RENKLER (toptancılar): bugün gelen toptancılar açık YEŞİL, bugün beklenip henüz gelmeyenler SARI (soldaki "Toptancı geldi" listesi, haftalık tablonun bugün sütunu ve Kasa'daki "Bugün beklenen toptancılar" listesi).
+
+TOPTANCI DEFTERİ (Bebeto Excel görünümü): her toptancının sayfasında aynı görünüm — sarı başlık, TARİH - FİRMA / GELEN / İADE / ÖNCEKİ / TOPLAM / ÖDEME / ŞEKİL / KALAN ve sağda
+YETKİLİ KİŞİ ADI ve TELEFONU. Başlık kenarını sürükleyerek sütunlar genişletilir; genişlikler tüm toptancılar için ortak saklanır (çift tık: sıfırla).
