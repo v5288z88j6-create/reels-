@@ -697,7 +697,7 @@ function toptanci(){
   <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0">Toptancılar</h3><button class="b" onclick="toptDialog()">➕ Yeni toptancı</button></div>
    ${L.length?`<table style="margin-top:6px"><tr><th>Toptancı</th><th>Yetkili</th><th class="r">Kalan borç</th></tr>${L.map(x=>`<tr class="${x.id===tsel?'sel2':''}" onclick="tsel='${x.id}';toptanci()" ondblclick="toptDialog('${x.id}')" title="Seçmek için tıklayın, değiştirmek için çift tıklayın"><td><b>${esc(x.ad)}</b></td><td>${esc(x.yetkili||'')}<br><span style="font-size:12px;opacity:.8">${esc(x.tel||'')}</span><br><span style="font-size:12px;font-weight:700">${(x.gunler||[]).map(n=>GK[n-1]).join(' · ')||'gün seçilmedi'}</span>${(x.sipGun||[]).length?`<br><span style="font-size:12px">📞 Sipariş: ${(x.sipGun||[]).map(n=>GK[n-1]).join(' · ')} ${esc(x.sipSaat||'11:00')}–${esc(x.sipBitis||'14:00')}</span>`:''}</td><td class="r"><b>${TL(kalanOf(x.id))}</b></td></tr>`).join('')}</table>
    <div class="total">TOPLAM BORÇ ${TL(tot)}</div>`:'<p class="muted">Henüz toptancı yok. “Yeni toptancı” ile ekleyin veya Excel defterinizi CSV olarak içe aktarın.</p>'}
-   <div class="noprint" style="margin-top:8px"><button class="s" onclick="hazirToptanci()">➕ Excel sayfalarımdaki toptancıları ekle</button></div>
+   <div class="noprint" style="margin-top:8px"><button class="s" onclick="hazirToptanci()">➕ Excel sayfalarımdaki toptancıları ekle + Pazartesi listesi</button></div>
    <div class="noprint" style="margin-top:8px"><label>Defteri içe aktar (CSV: Toptancı;Yetkili;Telefon;Tarih;Gelen;Ödeme;Not)</label><input type="file" accept=".csv,.txt" onchange="defterIce(this.files[0])"></div></div>
   <div class="card">${t?`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">${esc(t.ad)}</h3><div class="muted">Yetkili: <b style="color:#fff">${esc(t.yetkili||'-')}</b> · Tel: <b style="color:#fff">${esc(t.tel||'-')}</b></div>${t.not?`<div class="muted">${esc(t.not)}</div>`:''}</div>
     <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap"><button class="b" onclick="malDialog(null,'${t.id}')">📦 Mal geldi</button><button class="b gdr" onclick="giderDialog(null,{tur:'Toptancı ödemesi',tid:'${t.id}'})">💸 Ödeme yap</button><button class="s" onclick="sipKaydetEl('${t.id}')">📞 Sipariş verdim</button></div></div>
@@ -707,13 +707,18 @@ function toptanci(){
    ${db.siparisler.filter(x=>x.tid===t.id).length?`<div class="muted" style="margin:6px 0">Son siparişler: ${[...db.siparisler.filter(x=>x.tid===t.id)].sort((a,b)=>a.gun<b.gun?1:-1).slice(0,5).map(x=>`${gunLbl(x.gun)}${x.tutar?' — '+TL(x.tutar):''}`).join(' · ')}</div>`:''}
    <p class="muted" style="margin:0">“Ödeme yap” ile girilen ödeme o günün gün sonu giderine (Toptancı ödemesi) otomatik yazılır.</p>`:'<p class="muted">Soldan bir toptancı seçin.</p>'}</div></div>`}
 
-const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ABDULLAH ORAL','ÖMER HOCA','COLA','TEKEL','BEBETO','DIMS','ERKLI','ETI','FRIGO','GANTEP','GOKFRST','HEDEF','NESTL','OZMO','PAM','PNAR','REDBUL','SAKP','SUCUK','ULKER'];
-function hazirToptanci(){let n=0;
-  HAZIR.forEach(ad=>{if(db.toptancilar.some(t=>t.ad.toLowerCase()===ad.toLowerCase()))return;
-    const t={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ad,yetkili:'',tel:'',not:'',gunler:[]};
-    if(ad==='TEKEL'){t.sipGun=[2];t.sipSaat='11:00';t.sipBitis='14:00'}
-    db.toptancilar.push(t);n++});
-  if(!n)return toast('Hepsi zaten ekli.');tsel=tsel||db.toptancilar[0]?.id;save();toast(`✔ ${n} toptancı eklendi (TEKEL: Salı 11:00–14:00 sipariş hatırlatması)`);refreshUI()}
+const HAZIR=['PEPSİ-GÜLPAŞ','WİNSTON','FRİTOLAY','LEZİTA-ÖZBEK MNS','KEOPS','EKMEK','İÇİM','ABDULLAH ORAL','ÖMER HOCA','COLA','TEKEL','BEBETO','DIMS','ERKLI','ETI','FRIGO','GANTEP','GOKFRST','HEDEF','OZMO','PAM','REDBUL','SAKP','SUCUK','ULKER'];
+const PAZARTESI=[['MALBRO'],['YUNTDAĞ-ÇAMÖNÜ'],['SÜTAŞ-ALTANLAR GIDA'],['NESTLE','NESTL'],['STARTOS'],['DANONE-HİMMET ALTAN'],['PINAR','PNAR'],['ZÜMRÜTCAN ÇEREZ'],['EKMEK'],['LEZİTA-ÖZBEK MNS','LEZİTA-ÖZBEK'],['İÇİM'],['COLA'],['POŞET']];
+function hazirToptanci(){let n=0,g=0;const low=x=>x.toLowerCase();const mkT=ad=>({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ad,yetkili:'',tel:'',not:'',gunler:[]});
+  HAZIR.forEach(ad=>{if(db.toptancilar.some(t=>low(t.ad)===low(ad)))return;
+    const t=mkT(ad);if(ad==='TEKEL'){t.sipGun=[2];t.sipSaat='11:00';t.sipBitis='14:00'}db.toptancilar.push(t);n++});
+  // Pazartesi gelen toptancılar (30 Kasım Pazartesi GÜNLÜK sayfası)
+  PAZARTESI.forEach(([ad,...alias])=>{let t=db.toptancilar.find(x=>low(x.ad)===low(ad));
+    if(!t){const a=db.toptancilar.find(x=>alias.some(z=>low(x.ad)===low(z)));if(a){a.ad=ad;t=a}}
+    if(!t){t=mkT(ad);db.toptancilar.push(t);n++}
+    t.gunler=t.gunler||[];if(!t.gunler.includes(1)){t.gunler.push(1);g++}});
+  if(!n&&!g)return toast('Hepsi zaten ekli, Pazartesi günleri de işli.');tsel=tsel||db.toptancilar[0]?.id;save();
+  toast(`✔ ${n} toptancı eklendi, ${g} toptancıya Pazartesi günü işlendi (TEKEL: Salı 11:00–14:00 sipariş hatırlatması)`);refreshUI()}
 async function sipKaydetEl(tid){const v=await askText(`${toptAd(tid)} — verilen sipariş tutarı ₺ (boş bırakabilirsiniz):`,'');if(v===null)return;const tutar=num(v);
   db.siparisler.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),tid,gun:today(),tutar:isNaN(tutar)?undefined:tutar,kul:me()?.ad,tarih:new Date().toISOString()});save();toast('✔ Sipariş kaydedildi');refreshUI()}
 

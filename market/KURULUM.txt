@@ -66,3 +66,8 @@ TOPTANCILAR (cari defter)
    - Sipariş hatırlatması (TEKEL: Salı 11:00, 14:00'e kadar): "Tekel siparişi verildi mi?" — "Evet, sipariş verdim" (tutar boş bırakılabilir),
      "2 saat sonra hatırlat", "Bugün bir daha hatırlatma". Başka toptancıya da gün/saat tanımlanabilir (toptancıya çift tıkla).
    - Bildirim yalnız program açıkken ve bir kullanıcı giriş yapmışken çıkar; pencere küçükse Windows bildirimi ve görev çubuğu uyarısı verir.
+
+PAZARTESİ GELEN TOPTANCILAR
+   - Toptancılar sekmesinde "Excel sayfalarımdaki toptancıları ekle + Pazartesi listesi" düğmesi, 30 Kasım Pazartesi GÜNLÜK sayfasındaki
+     13 firmayı (Malbro, Yuntdağ-Çamönü, Sütaş-Altanlar Gıda, Nestle, Startos, Danone-Himmet Altan, Pınar, Zümrütcan Çerez, Ekmek,
+     Lezita-Özbek, İçim, Cola, Poşet) Pazartesi gelen toptancı olarak işaretler. Birden çok kez basılabilir, çift kayıt oluşturmaz.
