@@ -140,6 +140,14 @@ table[data-rh] td{height:var(--rh)}
 .tsr{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 4px;border-bottom:1px solid var(--bd)}
 .tsr.on{background:rgba(255,212,0,.2);border-left:4px solid var(--pri)}
 .tsn{cursor:pointer;flex:1;display:flex;flex-direction:column;line-height:1.2}.tsn .muted{font-size:12px}
+.tsr.geldi{background:#9ef0b0;color:#000;border-left:4px solid #1f9d3a}.tsr.geldi .muted{color:#0a3a15}
+.tsr.bek{background:#ffe14d;color:#000;border-left:4px solid #b38f00}.tsr.bek .muted{color:#4a3d00}
+.tsr.bek .o-geldi{background:#000!important;color:#ffd400!important}
+.tsr.on{outline:3px solid #fff;outline-offset:-3px}
+tr.rgeldi td{background:#9ef0b0!important;color:#000!important}tr.rbek td{background:#ffe14d!important;color:#000!important}
+tr.rgeldi .muted,tr.rbek .muted{color:#333!important}tr.rbek .o-geldi{background:#000!important;color:#ffd400!important}
+.tag.gr{background:#1f9d3a;color:#fff;border-color:#1f9d3a}.tag.yl{background:#000;color:#ffd400;border-color:#000}
+.hg{display:block;background:#9ef0b0;color:#000;border-radius:6px;padding:3px 8px;margin:3px 0}.hb{display:block;background:#ffe14d;color:#000;border-radius:6px;padding:3px 8px;margin:3px 0}
 .bar{height:10px;background:var(--pri);border-radius:5px}
 </style>
 </head>
@@ -780,13 +788,13 @@ let bekAcik=false;
 function bugunKart(){const l=gelenler(bugunNo()),gun=today();const dur=t=>H('h:'+gun+':geldi:'+t.id)?.durum;
   const bek=l.filter(t=>dur(t)!=='geldi').length;
   const satir=t=>{const d=dur(t),sip=t.tip==='siparis';
-    return `<tr><td><b style="font-size:16px">${esc(t.ad)}</b><br><span class="muted" style="font-size:12px">${esc(t.yetkili||'')} ${esc(t.tel||'')}</span></td>
-     <td>${d==='geldi'?'<span class="tag ok">✔ Geldi</span>':d==='gelmedi'?'<span class="tag">⏳ Henüz gelmedi</span>':d==='ertele'?'<span class="tag">⏰ Ertelendi</span>':'<span class="tag">Bekleniyor</span>'}${iadeTag(t.id)}</td>
+    return `<tr class="${d==='geldi'?'rgeldi':'rbek'}"><td><b style="font-size:16px">${esc(t.ad)}</b><br><span class="muted" style="font-size:12px">${esc(t.yetkili||'')} ${esc(t.tel||'')}</span></td>
+     <td>${d==='geldi'?'<span class="tag gr">✔ Geldi</span>':d==='gelmedi'?'<span class="tag yl">⏳ Henüz gelmedi</span>':d==='ertele'?'<span class="tag yl">⏰ Ertelendi</span>':'<span class="tag yl">Bekleniyor</span>'}${iadeTag(t.id)}</td>
      <td class="r">${d!=='geldi'?`<button class="b o-geldi" onclick="hGel('${t.id}','geldi')">✔ Geldi</button> `:''}${t.iadeBtn?`<button class="s kirmizi" onclick="iadeDialog(null,'${t.id}')">⚠ İADE VAR</button> `:''}${sip?`<button class="s" onclick="sipKaydetEl('${t.id}')">📞 Sipariş tutarı</button> `:''}${!sip&&(t.urunler||[]).length?`<button class="s" onclick="malUrunDialog('${t.id}')">📦 Mal gir</button> `:''}<button class="s" onclick="tsel='${t.id}';go('toptanci')">Defter</button></td></tr>`};
   return `<div class="card noprint" style="margin-bottom:12px"><button class="bekb" onclick="bekAcik=!bekAcik;kasa()"><span style="color:var(--pri)">📅 BUGÜN BEKLENEN TOPTANCILAR (${GUNLER[bugunNo()-1]})</span> <span class="tag ${bek?'':'ok'}">${bek} bekleniyor / ${l.length} toptancı</span> <span style="float:right;color:var(--pri)">${bekAcik?'▲ kapat':'▼ aç'}</span></button>
    ${bekAcik?(l.length?`<table style="margin-top:8px">${l.map(satir).join('')}</table>`:'<p class="muted" style="margin:8px 0 0">Bugün gelmesi beklenen toptancı yok. Toptancılar sekmesinde toptancıya çift tıklayıp “Geldiği günler”i seçin.</p>'):''}</div>`}
 function haftaKart(){const bn=bugunNo(),gun=today();
-  return `<div class="card"><h3 style="margin:0 0 8px">📅 Haftalık program — hangi gün hangi toptancı gelecek</h3><div class="xlw"><table class="xl"><thead><tr>${GUNLER.map((g,i)=>`<th style="${i+1===bn?'background:#fff':''}">${g}${i+1===bn?' (bugün)':''}</th>`).join('')}</tr></thead><tbody><tr>${GUNLER.map((g,i)=>{const l=gelenler(i+1);return `<td style="vertical-align:top;${i+1===bn?'background:rgba(255,212,0,.18)':''}">${l.length?l.map(t=>`<div style="padding:3px 0;cursor:pointer;font-weight:${t.id===tsel?800:600}" onclick="tsel='${t.id}';toptanci()" title="Geçmiş ödemeleri ve borcu görmek için tıklayın">${i+1===bn&&H('h:'+gun+':geldi:'+t.id)?.durum==='geldi'?'✔ ':''}${esc(t.ad)}</div>`).join(''):'<span class="muted">—</span>'}</td>`}).join('')}</tr></tbody></table></div></div>`}
+  return `<div class="card"><h3 style="margin:0 0 8px">📅 Haftalık program — hangi gün hangi toptancı gelecek</h3><div class="xlw"><table class="xl"><thead><tr>${GUNLER.map((g,i)=>`<th style="${i+1===bn?'background:#fff':''}">${g}${i+1===bn?' (bugün)':''}</th>`).join('')}</tr></thead><tbody><tr>${GUNLER.map((g,i)=>{const l=gelenler(i+1);return `<td style="vertical-align:top;${i+1===bn?'background:rgba(255,212,0,.18)':''}">${l.length?l.map(t=>`<div class="${i+1===bn?(H('h:'+gun+':geldi:'+t.id)?.durum==='geldi'?'hg':'hb'):''}" style="padding:3px 0;cursor:pointer;font-weight:${t.id===tsel?800:600}" onclick="tsel='${t.id}';toptanci()" title="Geçmiş ödemeleri ve borcu görmek için tıklayın">${i+1===bn&&H('h:'+gun+':geldi:'+t.id)?.durum==='geldi'?'✔ ':''}${esc(t.ad)}</div>`).join(''):'<span class="muted">—</span>'}</td>`}).join('')}</tr></tbody></table></div></div>`}
 const toptAd=id=>(db.toptancilar.find(t=>t.id===id)||{}).ad||'';
 const odemeler=tid=>db.giderler.filter(g=>g.tur==='Toptancı ödemesi'&&g.tid===tid);
 function defter(tid){const ev=[],rk={m:0,i:1,o:2};
@@ -804,7 +812,7 @@ function toptanci(){
   const dur=x=>H('h:'+gun+':geldi:'+x.id)?.durum;
   const bugun=gelenler(bn),ids=new Set(bugun.map(x=>x.id)),diger=L.filter(x=>!ids.has(x.id));
   const tot=L.reduce((s,x)=>s+kalanOf(x.id),0);
-  const satir=x=>{const d=dur(x),kb=kalanOf(x.id);return `<div class="tsr ${x.id===tsel?'on':''}"><div class="tsn" onclick="tsel='${x.id}';toptanci()" title="Geçmiş ödemeleri ve borcu görmek için tıklayın"><b>${esc(x.ad)}</b><span class="muted">${kb>0.005?'Borç '+TL(kb):kb<-0.005?'Alacak '+TL(-kb):'Borç yok'}</span>${iadeTag(x.id)}</div>${d==='geldi'?'<span class="tag ok">✔ Geldi</span>':`<button class="b o-geldi" onclick="hGel('${x.id}','geldi')">✔ Geldi</button>`}</div>`};
+  const satir=x=>{const d=dur(x),kb=kalanOf(x.id);return `<div class="tsr ${d==='geldi'?'geldi':ids.has(x.id)?'bek':''} ${x.id===tsel?'on':''}"><div class="tsn" onclick="tsel='${x.id}';toptanci()" title="Geçmiş ödemeleri ve borcu görmek için tıklayın"><b>${esc(x.ad)}</b><span class="muted">${kb>0.005?'Borç '+TL(kb):kb<-0.005?'Alacak '+TL(-kb):'Borç yok'}</span>${iadeTag(x.id)}</div>${d==='geldi'?'<span class="tag gr">✔ Geldi</span>':`<button class="b o-geldi" onclick="hGel('${x.id}','geldi')">✔ Geldi</button>`}</div>`};
   $('#app').innerHTML=`<div class="grid tp2">
    <div class="card tpl"><h3 style="margin:0 0 6px;color:var(--pri)">🚚 Toptancı geldi</h3>
     <div class="muted" style="font-size:12px;margin-bottom:6px">Gelen toptancının yanındaki “✔ Geldi”ye basın.</div>

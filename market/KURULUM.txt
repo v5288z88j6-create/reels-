@@ -131,3 +131,5 @@ TOPTANCILAR EKRANI (yeni düzen)
    - Solda "🚚 Toptancı geldi": bugün beklenenler üstte, diğer tüm toptancılar altta; yanlarındaki "✔ Geldi" ile gelen toptancı işaretlenir.
    - Üstte haftalık tablo: hangi gün hangi toptancı gelecek (bugünün sütunu vurgulu, gelenin yanında ✔).
    - Toptancının adına tıklayınca: GÜNCEL BORÇ, hangi malların ödenmediği (en eski faturadan başlayarak), geçmiş ödemeler, alınan ürünler (adet ve tutar) ve defter.
+
+RENKLER (toptancılar): bugün gelen toptancılar açık YEŞİL, bugün beklenip henüz gelmeyenler SARI (soldaki "Toptancı geldi" listesi, haftalık tablonun bugün sütunu ve Kasa'daki "Bugün beklenen toptancılar" listesi).
