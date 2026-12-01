@@ -130,6 +130,7 @@ table.xl tr{cursor:pointer}table.xl tfoot td{font-weight:800;background:#000;col
 #npad .nd{background:var(--blue);color:#fff}#npad .nk{background:var(--pri);color:#000}#npad .nb{background:#fff;color:#000}#npad .nc{background:#ff9f1a;color:#000}
 .bekb{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;padding:2px 0}
 .kirmizi{background:#d4141c;color:#fff;border:2px solid #fff;border-radius:8px;padding:8px 12px;font-weight:800}
+button.kirmizi{background:#d4141c!important;color:#fff!important;border:2px solid #fff!important;font-weight:800}
 .bar{height:10px;background:var(--pri);border-radius:5px}
 </style>
 </head>
@@ -162,7 +163,7 @@ let db;
 try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 function seedUsers(){return [['u_suleyman','Süleyman'],['u_seher','Seher'],['u_abdullah','Abdullah'],['u_omer','Ömer'],['u_emine','Emine'],['u_harun','Harun'],['u_hasan','Hasan']]
   .map(([id,ad])=>({id,ad,sifre:'1234',rol:id==='u_omer'?'mudur':'kasiyer'}))}
-function normalize(d){d=d||{};if(!d.users||!d.users.length)d.users=seedUsers();d.products=d.products||[];d.sales=d.sales||[];d.held=d.held||[];d.closings=d.closings||{};d.giderler=d.giderler||[];d.toptancilar=d.toptancilar||[];d.mallar=d.mallar||[];d.hatir=d.hatir||[];d.siparisler=d.siparisler||[];d.iadeler=d.iadeler||[];if(!d.giderTur||!d.giderTur.length)d.giderTur=[{id:'Poşet',birim:65,sek:'Nakit'}];d.tomb=d.tomb||{};d.seq=d.seq||1;
+function normalize(d){d=d||{};if(!d.users||!d.users.length)d.users=seedUsers();d.products=d.products||[];d.sales=d.sales||[];d.held=d.held||[];d.closings=d.closings||{};d.giderler=d.giderler||[];d.toptancilar=d.toptancilar||[];d.mallar=d.mallar||[];d.hatir=d.hatir||[];d.siparisler=d.siparisler||[];d.iadeler=d.iadeler||[];if(!d.karMarj||!d.karMarj.length)d.karMarj=[{id:'TEMEL GIDA',yuzde:15},{id:'MUH.GIDA',yuzde:15},{id:'TEMİZLİK',yuzde:25}];if(!d.giderTur||!d.giderTur.length)d.giderTur=[{id:'Poşet',birim:65,sek:'Nakit'}];d.tomb=d.tomb||{};d.seq=d.seq||1;
   d.sales.forEach(x=>{x.uid=x.uid||'s'+x.no+'_'+x.tarih});return d}
 db=normalize(db);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -177,9 +178,9 @@ const save=()=>{try{stamp();localStorage.setItem(KEY,JSON.stringify(db));lastSav
 const DESK=window.marketim||null;
 let saleBase=new Set(),saveT=null,stampBase={},syncInfo=null,lastSync=null,pendingRender=false,nFiles=0;
 const sj=r=>JSON.stringify({...r,_t:0});
-function initStamp(){saleBase=new Set(db.sales.map(x=>x.uid));stampBase={};for(const col of ['products','users','giderler','toptancilar','mallar','hatir','siparisler','giderTur','iadeler'])db[col].forEach(r=>{stampBase[col+':'+r.id]=sj(r)});for(const k in db.closings)stampBase['cl:'+k]=sj(db.closings[k])}
+function initStamp(){saleBase=new Set(db.sales.map(x=>x.uid));stampBase={};for(const col of ['products','users','giderler','toptancilar','mallar','hatir','siparisler','giderTur','iadeler','karMarj'])db[col].forEach(r=>{stampBase[col+':'+r.id]=sj(r)});for(const k in db.closings)stampBase['cl:'+k]=sj(db.closings[k])}
 function stamp(){const t=Date.now();db.tomb=db.tomb||{};
-  for(const col of ['products','users','giderler','toptancilar','mallar','hatir','siparisler','giderTur','iadeler']){const seen=new Set();
+  for(const col of ['products','users','giderler','toptancilar','mallar','hatir','siparisler','giderTur','iadeler','karMarj']){const seen=new Set();
     db[col].forEach(r=>{const k=col+':'+r.id;seen.add(k);if(stampBase[k]!==sj(r)){r._t=t;stampBase[k]=sj(r);delete db.tomb[k]}});
     for(const k of Object.keys(stampBase))if(k.startsWith(col+':')&&!seen.has(k)){db.tomb[k]=t;delete stampBase[k]}}
   for(const d in db.closings){const k='cl:'+d,c=db.closings[d];if(stampBase[k]!==sj(c)){c._t=t;stampBase[k]=sj(c)}}
@@ -191,7 +192,7 @@ function mergeDbs(list){const tomb={};
   const sm=new Map();list.forEach(d=>(d.sales||[]).forEach(x=>{x.uid=x.uid||'s'+x.no+'_'+x.tarih;{const o=sm.get(x.uid);if(!tomb['sales:'+x.uid]&&(!o||(x._t||0)>(o._t||0)))sm.set(x.uid,x)}}));
   const sales=[...sm.values()].sort((a,b)=>a.tarih<b.tarih?-1:a.tarih>b.tarih?1:a.uid<b.uid?-1:1);sales.forEach((x,i)=>x.no=i+1);
   const closings={};list.forEach(d=>Object.entries(d.closings||{}).forEach(([k,c])=>{const o=closings[k];if(!o||(c._t||0)>(o._t||0))closings[k]=c}));
-  return normalize({products:lww('products'),users:lww('users'),giderler:lww('giderler'),toptancilar:lww('toptancilar'),mallar:lww('mallar'),hatir:lww('hatir'),siparisler:lww('siparisler'),giderTur:lww('giderTur'),iadeler:lww('iadeler'),sales,closings,tomb,seq:sales.length+1,held:db.held})}
+  return normalize({products:lww('products'),users:lww('users'),giderler:lww('giderler'),toptancilar:lww('toptancilar'),mallar:lww('mallar'),hatir:lww('hatir'),siparisler:lww('siparisler'),giderTur:lww('giderTur'),iadeler:lww('iadeler'),karMarj:lww('karMarj'),sales,closings,tomb,seq:sales.length+1,held:db.held})}
 async function syncAll(){const files=await DESK.loadAll();nFiles=files.length;
   const merged=mergeDbs([...files.map(f=>normalize(f.data)),db]);
   const changed=JSON.stringify(merged)!==JSON.stringify(db);
@@ -506,7 +507,7 @@ function urun(){
    <div><label>Alış ₺</label><input name="alis" type="number" step="0.01" min="0" value="${e.alis??''}"></div>
    <div><label>Birim</label><select name="birim"><option ${e.birim!=='KG'?'selected':''}>ADET</option><option ${e.birim==='KG'?'selected':''}>KG</option></select></div>
    <div><label>KDV %</label><select name="kdv">${[1,10,20].map(k=>`<option ${(e.kdv??10)===k?'selected':''}>${k}</option>`).join('')}</select></div>
-   <div><label>Satış ₺ *</label><input name="fiyat" type="number" step="0.01" min="0" required value="${e.fiyat??''}"></div>
+   <div><label>Satış ₺ *</label><input name="fiyat" type="number" step="0.01" min="0" required value="${e.fiyat??''}"><button type="button" class="s" style="margin-top:4px;width:100%" onclick="formMarj()">💲 Marjla belirle</button></div>
    <div><label>Stok</label><input name="stok" type="number" step="any" min="0" value="${e.stok??0}"></div>
    <div><label>Kritik stok</label><input name="kritik" type="number" step="any" min="0" value="${e.kritik??5}"></div>
    <div style="flex:0 0 100%;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" name="hizli" style="width:auto" ${e.hizli?'checked':''}> Kasada hızlı satış tuşu olarak göster</label>
@@ -527,7 +528,7 @@ function listProducts(){const v=($('#ara')?.value||'').toLowerCase();
   $('#pl').innerHTML=l.length?`<table><tr><th>Ürün</th><th>Kategori</th><th>Barkod</th><th class="r">Alış</th><th class="r">Satış</th><th class="r">Stok</th><th></th></tr>`+
    l.map(p=>`<tr ondblclick="editId=${p.id};urun();scrollTo(0,0)" title="Değiştirmek için çift tıklayın"><td>${p.foto?`<img src="${p.foto}" style="height:26px;width:26px;object-fit:cover;border-radius:4px;vertical-align:middle;margin-right:6px">`:''}${esc(p.ad)}</td><td>${esc(p.kat||'-')}</td><td>${esc(p.barkod)}</td><td class="r">${TL(p.alis)}</td><td class="r">${TL(p.fiyat)}</td>
    <td class="r">${p.stok<=p.kritik?`<span class="tag">${p.stok}</span>`:p.stok}</td>
-   <td class="r"><button class="s" onclick="editId=${p.id};urun();scrollTo(0,0)">Düzenle</button> <button class="s d" onclick="delP(${p.id})">Sil</button></td></tr>`).join('')+'</table>':'<p class="muted">Ürün yok. Yukarıdan ekleyin.</p>'}
+   <td class="r"><button class="s" onclick="satisDialog(${p.id})">💲 Satış belirle</button> <button class="s" onclick="editId=${p.id};urun();scrollTo(0,0)">Düzenle</button> <button class="s d" onclick="delP(${p.id})">Sil</button></td></tr>`).join('')+'</table>':'<p class="muted">Ürün yok. Yukarıdan ekleyin.</p>'}
 function genBarkod(){let b;do{b='2'+String(Math.floor(Math.random()*1e11)).padStart(11,'0')}while(db.products.some(p=>p.barkod===b));
   const sum=[...b].reduce((t,c,i)=>t+(+c)*(i%2?3:1),0);return b+((10-sum%10)%10)}
 function delP(id){const p=find(id);if(confirm(`"${p.ad}" silinsin mi?`)){db.products=db.products.filter(x=>x.id!==id);save();urun()}}
@@ -570,11 +571,11 @@ function priceRows(){const v=($('#fa')?.value||'').toLowerCase();
   return db.products.filter(p=>p.ad.toLowerCase().includes(v)||(p.barkod||'').includes(v)).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'))}
 const pct=p=>p.alis>0?((p.fiyat-p.alis)/p.alis*100).toFixed(1).replace('.',',')+' %':'-';
 function listPrices(){const l=priceRows();
-  $('#fl').innerHTML=l.length?`<table><tr><th>Ürün</th><th>Bölüm</th><th>Birim</th><th class="r">Geliş (alış) ₺</th><th class="r">Satış ₺</th><th class="r">Kâr ₺</th><th class="r">Kâr %</th><th class="r">Stok</th></tr>`+
+  $('#fl').innerHTML=l.length?`<table><tr><th>Ürün</th><th>Bölüm</th><th>Birim</th><th class="r">Geliş (alış) ₺</th><th class="r">Satış ₺</th><th class="r">Kâr ₺</th><th class="r">Kâr %</th><th class="r">Stok</th><th></th></tr>`+
    l.map(p=>`<tr ondblclick="editId=${p.id};go('urun');scrollTo(0,0)" title="Ürünü açmak için çift tıklayın"><td>${esc(p.ad)}<br><span class="muted">${esc(p.barkod)}</span></td><td>${esc(p.kat||'-')}</td><td>${p.birim||'ADET'}</td>
    <td class="r"><input class="pr" type="number" step="0.01" min="0" value="${p.alis||0}" onchange="setPrice(${p.id},'alis',this.value)"></td>
    <td class="r"><input class="pr" type="number" step="0.01" min="0" value="${p.fiyat}" onchange="setPrice(${p.id},'fiyat',this.value)"></td>
-   <td class="r ${p.fiyat<p.alis?'neg':''}">${TL(p.fiyat-(p.alis||0))}</td><td class="r">${pct(p)}</td><td class="r">${p.stok}</td></tr>`).join('')+'</table>':'<p class="muted">Ürün yok.</p>'}
+   <td class="r ${p.fiyat<p.alis?'neg':''}">${TL(p.fiyat-(p.alis||0))}</td><td class="r">${pct(p)}</td><td class="r">${p.stok}</td><td class="r"><button class="s" onclick="satisDialog(${p.id})">💲 Belirle</button></td></tr>`).join('')+'</table>':'<p class="muted">Ürün yok.</p>'}
 function setPrice(id,k,v){const p=find(id);v=num(v);if(!p||isNaN(v)||v<0)return;p[k]=v;save();listPrices()}
 function priceWin(){const l=priceRows();const w=open('','_blank');if(!w)return alert('Açılır pencere engellendi, izin verin.');
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Fiyat Listesi</title><style>body{font-family:Arial,sans-serif;margin:16px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:5px 8px;font-size:13px;text-align:left}th{background:#eee}.r{text-align:right}@media print{button{display:none}}</style>
@@ -726,7 +727,7 @@ function bugunKart(){const l=gelenler(bugunNo()),gun=today();const dur=t=>H('h:'
   const satir=t=>{const d=dur(t),sip=t.tip==='siparis';
     return `<tr><td><b style="font-size:16px">${esc(t.ad)}</b><br><span class="muted" style="font-size:12px">${esc(t.yetkili||'')} ${esc(t.tel||'')}</span></td>
      <td>${d==='geldi'?'<span class="tag ok">✔ Geldi</span>':d==='gelmedi'?'<span class="tag">⏳ Henüz gelmedi</span>':d==='ertele'?'<span class="tag">⏰ Ertelendi</span>':'<span class="tag">Bekleniyor</span>'}${iadeTag(t.id)}</td>
-     <td class="r">${d!=='geldi'?`<button class="b o-geldi" onclick="hGel('${t.id}','geldi')">✔ Geldi</button> `:''}${sip?`<button class="s" onclick="sipKaydetEl('${t.id}')">📞 Sipariş tutarı</button> `:''}${!sip&&(t.urunler||[]).length?`<button class="s" onclick="malUrunDialog('${t.id}')">📦 Mal gir</button> `:''}<button class="s" onclick="tsel='${t.id}';go('toptanci')">Defter</button></td></tr>`};
+     <td class="r">${d!=='geldi'?`<button class="b o-geldi" onclick="hGel('${t.id}','geldi')">✔ Geldi</button> `:''}${t.iadeBtn?`<button class="s kirmizi" onclick="iadeDialog(null,'${t.id}')">⚠ İADE VAR</button> `:''}${sip?`<button class="s" onclick="sipKaydetEl('${t.id}')">📞 Sipariş tutarı</button> `:''}${!sip&&(t.urunler||[]).length?`<button class="s" onclick="malUrunDialog('${t.id}')">📦 Mal gir</button> `:''}<button class="s" onclick="tsel='${t.id}';go('toptanci')">Defter</button></td></tr>`};
   return `<div class="card noprint" style="margin-bottom:12px"><button class="bekb" onclick="bekAcik=!bekAcik;kasa()"><span style="color:var(--pri)">📅 BUGÜN BEKLENEN TOPTANCILAR (${GUNLER[bugunNo()-1]})</span> <span class="tag ${bek?'':'ok'}">${bek} bekleniyor / ${l.length} toptancı</span> <span style="float:right;color:var(--pri)">${bekAcik?'▲ kapat':'▼ aç'}</span></button>
    ${bekAcik?(l.length?`<table style="margin-top:8px">${l.map(satir).join('')}</table>`:'<p class="muted" style="margin:8px 0 0">Bugün gelmesi beklenen toptancı yok. Toptancılar sekmesinde toptancıya çift tıklayıp “Geldiği günler”i seçin.</p>'):''}</div>`}
 function haftaKart(){const bn=bugunNo();
@@ -768,7 +769,7 @@ function hazirToptanci(){let n=0,g=0;const low=x=>x.toLowerCase();const mkT=ad=>
     const t=mkT(ad);if(ad==='TEKEL'){t.sipGun=[2];t.sipSaat='11:00';t.sipBitis='14:00'}db.toptancilar.push(t);n++});
   const W=db.toptancilar.find(t=>t.ad==='WEST OSMANLI DAĞITIM');if(W&&!(W.urunler||[]).length){W.urunler=[{id:'uw1',ad:'POLO SLIMGREY',fiyat:0},{id:'uw2',ad:'WEST NAVY',fiyat:0}];g++}
   const AL=db.toptancilar.find(t=>t.ad==='ALGİDA');if(AL&&AL.tip!=='siparis'){AL.tip='siparis';g++}
-  const AY=db.toptancilar.find(t=>t.ad==='AYAZ YUMURTA');if(AY){if(!(AY.urunler||[]).length){AY.urunler=[{id:'ua1',ad:"XL BOY 30'LU",fiyat:180,satis:0},{id:'ua2',ad:"L BOY 30'LU",fiyat:160,satis:0},{id:'ua3',ad:"15'Lİ",fiyat:90,satis:0},{id:'ua4',ad:"6'LI",fiyat:50,satis:0}];g++}if(!AY.sekSabit){AY.sekSabit='Nakit';g++}}
+  const AY=db.toptancilar.find(t=>t.ad==='AYAZ YUMURTA');if(AY){if(!(AY.urunler||[]).length){AY.urunler=[{id:'ua1',ad:"XL BOY 30'LU",fiyat:180,satis:0},{id:'ua2',ad:"L BOY 30'LU",fiyat:160,satis:0},{id:'ua3',ad:"15'Lİ",fiyat:90,satis:0},{id:'ua4',ad:"6'LI",fiyat:50,satis:0}];g++}if(!AY.sekSabit){AY.sekSabit='Nakit';g++}if(!AY.iadeBtn){AY.iadeBtn=true;g++}}
   const OR=db.toptancilar.find(t=>t.ad==='ORGANİK YUMURTA');if(OR&&!(OR.urunler||[]).length){OR.urunler=[{id:'uo1',ad:'ORGANİK YUMURTA (TANE)',fiyat:8,satis:0},{id:'uo2',ad:"ORGANİK YUMURTA 30'LU",fiyat:200,satis:0}];g++}
   // Pazartesi gelen toptancılar (30 Kasım Pazartesi GÜNLÜK sayfası)
   PAZARTESI.forEach(([ad,...alias])=>{let t=db.toptancilar.find(x=>low(x.ad)===low(ad));
@@ -808,7 +809,7 @@ function gelPopup(t,i,toplam){const sip=t.tip==='siparis';hOpen=true;const d=$('
   d.innerHTML=`<div class="lbox" style="text-align:left"><div class="muted">🔔 Bugün gelecek toptancı ${i+1}/${toplam} · saat ${hhmm(new Date())}</div>
    <h2 style="color:var(--pri)">${esc(t.ad)}</h2><div class="muted">${esc(t.yetkili||'')} ${esc(t.tel||'')}${(t.urunler||[]).length?' · '+t.urunler.map(u=>esc(u.ad)).join(', '):''}</div>${bekBanner(t.id)}
    ${sip?`<label style="margin-top:8px">Yazılan sipariş tutarı ₺ (boş bırakabilirsiniz)</label><input id="gst" type="number" step="0.01" min="0" style="text-align:left;margin:0">`:''}
-   <p style="margin:12px 0 6px;display:flex;gap:6px;flex-wrap:wrap"><button class="b o-geldi" onclick="hGel('${t.id}','geldi')">${sip?'✔ Geldi, sipariş yazıldı':'✔ Geldi'}</button><button class="s o-gelmedi" onclick="hGel('${t.id}','gelmedi')">⏳ Henüz gelmedi</button></p>
+   <p style="margin:12px 0 6px;display:flex;gap:6px;flex-wrap:wrap"><button class="b o-geldi" onclick="hGel('${t.id}','geldi')">${sip?'✔ Geldi, sipariş yazıldı':'✔ Geldi'}</button><button class="s o-gelmedi" onclick="hGel('${t.id}','gelmedi')">⏳ Henüz gelmedi</button>${t.iadeBtn?`<button class="s kirmizi" onclick="iadeDialog(null,'${t.id}')">⚠ İADE VAR</button>`:''}</p>
    <div class="muted" style="margin-bottom:4px">Hatırlat:</div>
    <p style="margin:0;display:flex;gap:6px;flex-wrap:wrap">${SN.map(([k,l,c])=>`<button class="s ${c}" onclick="hGel('${t.id}','${k}')">${l}</button>`).join('')}<button class="s o-yok" onclick="hGel('${t.id}','yok')">🔕 Bugün bir daha hatırlatma</button></p>
    <p class="muted" style="margin:8px 0 0;font-size:12px">“Henüz gelmedi” → 30 dk sonra tekrar sorulur. Sonraki bildirim en az 15 dk sonra gelir.</p></div>`;
@@ -944,6 +945,7 @@ function toptDialog(id){const t=id?db.toptancilar.find(x=>x.id===id):null;const 
    <label>Toptancı / firma adı</label><input id="tn" value="${esc(t?.ad||'')}" style="text-align:left;font-size:17px;margin:0 0 8px">
    <div class="row"><div><label>Yetkili kişi</label><input id="ty" value="${esc(t?.yetkili||'')}" style="text-align:left;font-size:16px;margin:0"></div><div><label>Telefon</label><input id="tt" value="${esc(t?.tel||'')}" style="text-align:left;font-size:16px;margin:0"></div></div>
    <label style="margin-top:8px">Ödeme şekli</label><select id="tsek" style="margin:0"><option value="">Otomatik (en son nasıl ödediysem)</option>${SEKIL.map(x=>`<option value="${x}" ${t?.sekSabit===x?'selected':''}>Hep ${x}</option>`).join('')}</select>
+   <label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;color:#fff;font-size:14px"><input type="checkbox" id="tib" style="width:auto" ${t?.iadeBtn?'checked':''}> Bildirimde ve listede "⚠ İADE VAR" düğmesi göster (iadesi sık olan toptancı)</label>
    <label style="margin-top:8px">Toptancı türü</label><select id="ttip" style="margin:0"><option value="">Normal (mal getirir)</option><option value="siparis" ${t?.tip==='siparis'?'selected':''}>Temsilci gelip sipariş yazar gider (ör. Algida)</option></select>
    <label style="margin-top:8px">Geldiği günler</label><div style="display:flex;gap:10px;flex-wrap:wrap">${GUNLER.map((n,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;font-size:14px;color:#fff"><input type="checkbox" class="tg" value="${i+1}" style="width:auto" ${(t?.gunler||[]).includes(i+1)?'checked':''}>${n}</label>`).join('')}</div>
    <label style="margin-top:8px">📞 Sipariş verilecek günler (hatırlatma için; yoksa boş bırakın)</label><div style="display:flex;gap:10px;flex-wrap:wrap">${GUNLER.map((n,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;font-size:14px;color:#fff"><input type="checkbox" class="sg" value="${i+1}" style="width:auto" ${(t?.sipGun||[]).includes(i+1)?'checked':''}>${n}</label>`).join('')}</div>
@@ -952,7 +954,7 @@ function toptDialog(id){const t=id?db.toptancilar.find(x=>x.id===id):null;const 
    <p style="text-align:right;margin:14px 0 0">${t?`<button class="s d" onclick="toptSil('${t.id}')">Sil</button> `:''}<button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="toptKaydet('${t?t.id:''}')">Kaydet</button></p></div>`;
   setTimeout(()=>$('#tn')?.focus(),40)}
 function toptKaydet(id){const ad=$('#tn').value.trim();if(!ad)return alert('Toptancı adını yazın.');
-  const o={ad,yetkili:$('#ty').value.trim(),tel:$('#tt').value.trim(),not:$('#tx').value.trim(),gunler:[...document.querySelectorAll('.tg:checked')].map(x=>+x.value),sipGun:[...document.querySelectorAll('.sg:checked')].map(x=>+x.value),sipSaat:$('#ts1').value||'11:00',sipBitis:$('#ts2').value||'14:00',tip:$('#ttip').value,sekSabit:$('#tsek').value};
+  const o={ad,yetkili:$('#ty').value.trim(),tel:$('#tt').value.trim(),not:$('#tx').value.trim(),gunler:[...document.querySelectorAll('.tg:checked')].map(x=>+x.value),sipGun:[...document.querySelectorAll('.sg:checked')].map(x=>+x.value),sipSaat:$('#ts1').value||'11:00',sipBitis:$('#ts2').value||'14:00',tip:$('#ttip').value,sekSabit:$('#tsek').value,iadeBtn:$('#tib').checked};
   if(id)Object.assign(db.toptancilar.find(x=>x.id===id),o);else{const n={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),...o};db.toptancilar.push(n);tsel=n.id}
   save();closeDlg();refreshUI()}
 function toptSil(id){const t=db.toptancilar.find(x=>x.id===id);if(!t||!confirm(`"${t.ad}" ve defteri silinsin mi? (Gün sonu giderine yazılmış ödemeler gider olarak kalır.)`))return;
@@ -1025,6 +1027,48 @@ function dlUrun(){const f=n=>String(n??'').replace('.',',');
   const c='﻿Ad;Barkod;Kategori;Birim;KDV;Alış;Satış;Stok;Kritik;Hızlı;Grup\n'+db.products.map(p=>[p.ad.replace(/;/g,','),p.barkod,p.kat,p.birim,p.kdv,f(p.alis),f(p.fiyat),f(p.stok),f(p.kritik),p.hizli?'evet':'',p.grup||''].join(';')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));a.download=`urunler-${today()}.csv`;a.click()}
 
+
+/* ---------- KÂR MARJI / SATIŞ FİYATI BELİRLE / FATURA ---------- */
+const marj=kat=>{const r=db.karMarj.find(x=>x.id===kat);return r&&r.yuzde>0?r.yuzde:0};
+const satisOner=(alis,yuzde)=>{const a=num(alis),y=num(yuzde);if(!(a>0)||isNaN(y)||y<0)return 0;return Math.ceil(a*(1+y/100)*2)/2}; // 0,50 TL'ye yukarı yuvarlar
+function marjSet(kat,v){const y=num(v);let r=db.karMarj.find(x=>x.id===kat);if(!r){r={id:kat,yuzde:0};db.karMarj.push(r)}r.yuzde=isNaN(y)||y<0?0:y;save();toast(`✔ ${kat}: %${r.yuzde} kâr marjı`)}
+function satisDialog(id){const p=find(id);if(!p)return;const d=$('#dlg');d.style.display='flex';const m=marj(p.kat)||15;
+  d.innerHTML=`<div class="lbox" style="text-align:left"><h3 style="margin:0 0 4px">💲 Satış fiyatını belirle</h3><div class="muted" style="margin-bottom:8px">${esc(p.ad)} · ${esc(p.kat||'')}</div>
+   <div class="row"><div><label>Geliş (alış) fiyatı ₺</label><input id="sd_a" type="number" step="0.01" min="0" value="${p.alis||''}" oninput="sdHesap()" style="margin:0;font-size:18px"></div>
+   <div><label>Kâr marjı %</label><input id="sd_m" type="number" step="0.5" min="0" value="${m}" oninput="sdHesap()" style="margin:0;font-size:18px"></div></div>
+   <label style="margin-top:8px">Satış fiyatı ₺ (isterseniz elle değiştirin)</label><input id="sd_s" type="number" step="0.01" min="0" value="${p.alis>0?satisOner(p.alis,m):p.fiyat||''}" style="margin:0;font-size:24px;font-weight:800">
+   <div class="muted" id="sd_i" style="margin-top:4px"></div>
+   <p style="text-align:right;margin:14px 0 0"><button class="s" onclick="closeDlg()">İptal</button> <button class="b" onclick="satisKaydet(${p.id})">Kaydet</button></p></div>`;
+  sdHesap();setTimeout(()=>$('#sd_m')?.focus(),50)}
+function sdHesap(){const a=num($('#sd_a').value),m=num($('#sd_m').value),o=satisOner(a,m);if(o>0)$('#sd_s').value=o;
+  $('#sd_i').textContent=o>0?`${TL(a)} + %${m} kâr = ${TL(a*(1+m/100))} → 0,50 TL'ye yuvarlanır: ${TL(o)} (kâr ${TL(o-a)})`:''}
+function satisKaydet(id){const p=find(id),a=num($('#sd_a').value),sf=num($('#sd_s').value);if(!p||isNaN(sf)||!(sf>0))return alert('Satış fiyatı girin.');
+  if(!isNaN(a)&&a>=0)p.alis=a;p.fiyat=sf;const m=num($('#sd_m').value);if(!isNaN(m)&&m>0&&!marj(p.kat)){marjSet(p.kat||'DİĞER',m)}
+  save();closeDlg();toast(`✔ ${p.ad}: alış ${TL(p.alis)} → satış ${TL(sf)}`);refreshUI()}
+function formMarj(){const a=num(document.querySelector('[name=alis]').value),kat=document.querySelector('[name=kat]').value,m=marj(kat)||15;const o=satisOner(a,m);
+  if(!(o>0))return alert('Önce alış fiyatını yazın.');document.querySelector('[name=fiyat]').value=o;toast(`%${m} kâr marjıyla satış: ${TL(o)}`)}
+const isoT=v=>{let m=String(v||'').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return mk(m[1],+m[2],+m[3]);m=String(v||'').trim().match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);return m?mk(m[3],+m[2],+m[1]):null};
+function faturaIce(f){if(!f)return;const rd=new FileReader();rd.onload=()=>{
+  const rows=parseCSV(rd.result);if(rows.length<2)return alert('Dosyada satır yok.');
+  const K={ad:['ad','urun','urunadi','aciklama'],barkod:['barkod','kod'],kat:['kategori','bolum','grup'],birim:['birim'],kdv:['kdv'],adet:['adet','miktar'],alis:['alis','gelis','alisfiyati','birimfiyat'],satis:['satis','satisfiyati'],top:['toptanci','firma','cari'],tarih:['tarih'],not:['not']};
+  const H=rows[0].map(norm),ix={};for(const k in K)ix[k]=H.findIndex(h=>K[k].includes(h));
+  if(ix.ad<0||ix.adet<0)return alert('Başlık satırında "Ad" ve "Adet" sütunları olmalı. Örnek: Ad;Barkod;Kategori;Birim;KDV;Adet;Alış;Satış;Toptancı;Tarih');
+  const g=(r,k)=>ix[k]>=0?(r[ix[k]]||'').trim():'',mj=$('#fmj')?.checked!==false;
+  const L=rows.slice(1).map(r=>({ad:g(r,'ad'),bk:g(r,'barkod'),adet:num(g(r,'adet')),alis:num(g(r,'alis')),satis:num(g(r,'satis')),kat:g(r,'kat'),birim:g(r,'birim'),kdv:num(g(r,'kdv')),top:g(r,'top'),tarih:isoT(g(r,'tarih')),not:g(r,'not')})).filter(x=>x.ad&&x.adet>0);
+  if(!L.length)return alert('Eklenecek satır yok (Ad ve Adet dolu olmalı).');
+  const bul=x=>(x.bk&&db.products.find(p=>p.barkod===x.bk))||db.products.find(p=>p.ad.toLowerCase()===x.ad.toLowerCase());
+  const yeni=L.filter(x=>!bul(x)).length;
+  if(!confirm(`${L.length} fatura satırı: ${L.length-yeni} mevcut ürünün stoğuna eklenecek, ${yeni} yeni ürün oluşturulacak.${mj?' Satış fiyatları kâr marjına göre belirlenecek.':''} Devam?`))return;
+  const top={};let sf=0;
+  L.forEach(x=>{let p=bul(x);if(!p){const kat=KATS.find(k=>norm(k)===norm(x.kat))||'TEMEL GIDA';p={id:Date.now()+Math.floor(Math.random()*1e6),ad:x.ad,kat,birim:/kg/i.test(x.birim)?'KG':'ADET',kdv:isNaN(x.kdv)?10:x.kdv,alis:0,fiyat:0,stok:0,kritik:5,hizli:false,barkod:x.bk||''};db.products.push(p)}
+    p.stok=+(p.stok+x.adet).toFixed(3);if(x.alis>0)p.alis=x.alis;
+    if(x.satis>0){p.fiyat=x.satis;sf++}else if(mj&&p.alis>0&&marj(p.kat)>0){p.fiyat=satisOner(p.alis,marj(p.kat));sf++}
+    if(x.top&&x.alis>0){const gun=x.tarih||today(),key=x.top.toLowerCase()+'|'+gun;const e=top[key]=top[key]||{ad:x.top,gun,kal:[],tutar:0};e.kal.push({ad:x.ad,adet:x.adet,fiyat:x.alis,tutar:x.alis*x.adet});e.tutar+=x.alis*x.adet}});
+  let defter=0;Object.values(top).forEach(e=>{const t=db.toptancilar.find(z=>z.ad.toLowerCase()===e.ad.toLowerCase());if(!t)return;
+    db.mallar.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),tid:t.id,tarih:new Date().toISOString(),kul:me()?.ad,gun:e.gun,tutar:e.tutar,not:'Fatura: '+e.kal.map(k=>`${k.ad} ×${+k.adet}`).join(', '),kalemler:e.kal});defter++});
+  save();toast(`✔ Fatura stoğa girildi: ${L.length} satır, ${sf} ürünün satış fiyatı belirlendi${defter?`, ${defter} toptancı defterine yazıldı`:''}`);refreshUI()};
+  rd.readAsText(f,'utf-8')}
+
 /* ---------- STOK ---------- */
 function stok(){
   const low=db.products.filter(p=>p.stok<=p.kritik);
@@ -1032,11 +1076,19 @@ function stok(){
   <div class="row"><div style="flex:2"><label>Ürün</label><select id="sp">${db.products.map(p=>`<option value="${p.id}">${esc(p.ad)} (stok: ${p.stok})</option>`).join('')}</select></div>
   <div><label>Gelen adet</label><input id="sa" type="number" step="any" min="0" value="1"></div>
   <div><label>Yeni alış ₺ (ops.)</label><input id="sf" type="number" step="0.01" min="0"></div>
+  <div><label style="display:flex;gap:6px;align-items:center;margin-top:18px;color:#fff"><input type="checkbox" id="smj" checked style="width:auto"> Satış fiyatını kâr marjıyla belirle</label></div>
   <div><button class="b" onclick="stokEkle()">Stoğa Ekle</button></div></div></div>
+  <div class="card"><h3 style="margin-top:0">🧾 Fatura girişi</h3><p class="muted" style="margin:0 0 8px">Fatura fotoğrafını bana gönderin: satırları okuyup hazır dosyayı (CSV) hazırlarım. Buradan yükleyince adetler stoğa girer, geliş (alış) fiyatı yazılır, satış fiyatı kategorinin kâr marjıyla belirlenir; toptancı adı yazılıysa toptancı defterine de işlenir.</p>
+   <div class="row"><div><label>Fatura dosyası (CSV: Ad;Barkod;Kategori;Birim;KDV;Adet;Alış;Satış;Toptancı;Tarih)</label><input type="file" accept=".csv,.txt" onchange="faturaIce(this.files[0])"></div>
+   <div><label style="display:flex;gap:6px;align-items:center;margin-top:18px;color:#fff"><input type="checkbox" id="fmj" checked style="width:auto"> Satış fiyatlarını kâr marjıyla belirle</label></div></div></div>
+  <div class="card"><h3 style="margin-top:0">Kâr marjları (kategoriye göre)</h3><div class="row">${KATS.map(k=>`<div><label>${k} %</label><input class="pr" style="width:100%" type="number" step="0.5" min="0" value="${marj(k)||''}" placeholder="—" onchange="marjSet('${k}',this.value)"></div>`).join('')}</div>
+   <p class="muted" style="margin:6px 0 0;font-size:12px">Gıda %15, temizlik %25 hazır gelir. Satış = alış × (1 + marj), 0,50 TL'ye yukarı yuvarlanır. Boş bırakılan kategoride otomatik fiyat belirlenmez (örn. sigara listesi).</p></div>
   <div class="card"><h3 style="margin-top:0">Kritik Stok (${low.length})</h3>
   ${low.length?`<table><tr><th>Ürün</th><th class="r">Stok</th><th class="r">Kritik</th></tr>${low.map(p=>`<tr><td>${esc(p.ad)}</td><td class="r"><span class="tag">${p.stok}</span></td><td class="r">${p.kritik}</td></tr>`).join('')}</table>`:'<p class="muted">Kritik seviyede ürün yok. 👍</p>'}</div>`}
 function stokEkle(){const p=find(+$('#sp').value);const a=num($('#sa').value);if(!p||!(a>0))return alert('Ürün ve adet seçin.');
-  p.stok=+(p.stok+a).toFixed(3);const f=+$('#sf').value;if(f>0)p.alis=f;save();stok()}
+  p.stok=+(p.stok+a).toFixed(3);const f=num($('#sf').value);if(f>0)p.alis=f;let msg=`✔ ${p.ad}: +${a} stoğa girdi`;
+  if($('#smj').checked&&p.alis>0&&marj(p.kat)>0){p.fiyat=satisOner(p.alis,marj(p.kat));msg+=` · satış ${TL(p.fiyat)} (%${marj(p.kat)} kâr)`}
+  save();stok();toast(msg)}
 
 /* ---------- RAPOR ---------- */
 function rapor(){
@@ -1085,7 +1137,7 @@ function yedek(){
   <div><button class="b" onclick="dl('csv')">Satışları indir (CSV)</button></div>
   <div><label>Yedekten geri yükle</label><input type="file" accept=".json" onchange="restore(this.files[0])"></div></div></div>
   ${isMudur()?`<div class="card"><h3 style="margin-top:0;color:var(--dan)">Tehlikeli bölge</h3>
-  <button class="s d" onclick="if(confirm('TÜM ürünler ve satışlar silinecek! (Kullanıcılar ve gün kapanışları kalır.)')){db=normalize({products:[],sales:[],seq:1,users:db.users,closings:db.closings,giderler:db.giderler,toptancilar:db.toptancilar,mallar:db.mallar,hatir:db.hatir,siparisler:db.siparisler,giderTur:db.giderTur,iadeler:db.iadeler});save();go('urun')}">Tüm ürün ve satışları sil</button></div>`:''}`}
+  <button class="s d" onclick="if(confirm('TÜM ürünler ve satışlar silinecek! (Kullanıcılar ve gün kapanışları kalır.)')){db=normalize({products:[],sales:[],seq:1,users:db.users,closings:db.closings,giderler:db.giderler,toptancilar:db.toptancilar,mallar:db.mallar,hatir:db.hatir,siparisler:db.siparisler,giderTur:db.giderTur,iadeler:db.iadeler,karMarj:db.karMarj});save();go('urun')}">Tüm ürün ve satışları sil</button></div>`:''}`}
 function dl(t){let c,n,m;
   if(t==='json'){c=JSON.stringify(db,null,1);n=`market-yedek-${today()}.json`;m='application/json'}
   else{c='﻿No;Tarih;Ödeme;Ürün;Adet;Fiyat;Tutar\n'+db.sales.flatMap(s=>s.items.map(i=>[s.no,s.tarih,s.odeme,i.ad.replace(/;/g,','),i.adet,i.fiyat,(i.adet*i.fiyat).toFixed(2)].join(';'))).join('\n');n=`satislar-${today()}.csv`;m='text/csv'}
