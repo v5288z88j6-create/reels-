@@ -87,3 +87,14 @@ KASA: BUGÜN BEKLENEN TOPTANCILAR, GİDER
    - Gider ekle: "Benzin" ve "Benzin (Jeneratör)" ayrı seçenektir.
    - Poşet: birim fiyat (varsayılan 65 ₺) × kaç adet alındıysa toplam tutar kendiliğinden hesaplanır; Poşet ödemesi her zaman NAKİT'tir.
      Birim fiyatı değiştirirseniz bir sonraki Poşet girişinde yeni fiyat gelir.
+
+İADE, BARKOD İLE MAL GİRİŞİ, YUMURTA, SİGARA
+   - Toptancı sayfasında "↩ İade": iade edilen ürün (listeden), adet, tutar, boy/not (L BOY, XL BOY...), "şimdi düş" veya "sonra düşülecek".
+     "Sonra düşülecek" ise toptancı gelince KIRMIZI "İADE VAR" uyarısı çıkar (bildirim, bugün beklenen listesi, toptancı sayfası, mal girişi);
+     mal girişinde "Bekleyen iadeyi şimdi düş" kutusu ödenecek toplamdan düşer. Defterde İADE sütunu vardır.
+   - Mal girişi (toptancı gelince "Geldi" veya "📦 Mal geldi"): barkod okutunca ürün seçilir, adet yazılır, ürün başına tutar ve ÖDENECEK TOPLAM hesaplanır.
+     Barkod listede yoksa ürünü eklemeyi önerir. Ürüne "Satış fiyatı" yazılırsa Kasa'da hızlı satış tuşu olur ve mal gelince stoğa eklenir.
+   - AYAZ YUMURTA (hep Nakit): XL BOY 30'LU 180, L BOY 30'LU 160, 15'Lİ 90, 6'LI 50. ORGANİK YUMURTA: tanesi 8, 30'lu 200 (alış fiyatları; toptancı sayfasından değiştirilir).
+     Toptancıda "Ödeme şekli: Hep Nakit" seçilirse ödemede şekil kilitlenir.
+   - Sigara tuşları: Ürünler sayfasında veya Kasa'daki "🚬 SİGARA FİYATLARI" ile WİNSTON DARK BLUE, MALBRO TOUCH BLUE, UZUN PARLIAMENT için satış/alış fiyatı ve stok adedi girilir.
+     Kutuya basınca sepete eklenir, KAYDET'te ciroya yazılır ve stoktan düşer.
